@@ -1,0 +1,28 @@
+{
+ "run": "../runs/olbc_k8",
+ "out": "r_local/olbc_lin",
+ "olbc": "D:\\CAE_datasets_raw\\ariadne_olbc\\compact_v2",
+ "h5": null,
+ "datasets": [
+  "olbc_lin"
+ ],
+ "steps": 6000,
+ "bs": 8,
+ "lr": 0.001,
+ "nq": 128,
+ "qmax": 320,
+ "ni": 16384,
+ "heads": [
+  "deg1_k16",
+  "mix_k24",
+  "mix_k24_dir"
+ ],
+ "d": 96,
+ "n_train": 0,
+ "n_eval": 0,
+ "n_mid": 24,
+ "eval_every": 4000,
+ "mem_frac": 0.55,
+ "fp32": false,
+ "seed": 0
+}

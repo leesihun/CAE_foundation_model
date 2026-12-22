@@ -1,0 +1,289 @@
+=== summary
+No single published technique closes all five gaps, but the evidence gives a clear order of work. (1) Store the per-channel scale as a counted 16-32 bit number instead of predicting it. This should bring gap (a) back to about the 0.54 / 0.93 % stored-scale level and also remove most of the decoded-scale loss in (e). (2) Put neighbour mixing in the decoder and make the decoder a learned residual on top of interpolated decoded node values for (b); the decoder-mixing part is well supported, the interpolation part is our inference because no claim on it survived verification. (3) For smooth displacement (d), use a frozen-decoder latent-optimization test to find whether the encoder or the decoder limits accuracy, then try Muon and a residual second stage. The hardest gap is (c): nothing found shows one token per node reaching about 1 % relative L1 at 1.75 bits per value, so an "every axis" claim is not yet supported. The strongest published Ariadne numbers to beat are also not the 1.24 / 3.82 headline: they are 0.634 / 1.19 with fine-tuned, per-sample optimized tokens at equal bits, and 0.336 / 0.829 with optimized continuous latents, which is lower than our current 0.54 / 0.93.
+=== findings
+[
+ {
+  "claim": "RANK 1, gap (a) and most of the decoded-scale loss in (e): store each channel's scale as side information, count its bits, and stop relying on the scale head for reconstruction.",
+  "confidence": "high",
+  "vote": "Merged from claims 1, 15, 16, 18, 19 (all 3-0)",
+  "sources": [
+   "https://arxiv.org/html/2612.19893v1",
+   "https://arxiv.org/html/2310.02994v2",
+   "https://arxiv.org/abs/2412.17184",
+   "https://arxiv.org/pdf/2606.09861"
+  ],
+  "evidence": "PRECEDENT: None of the four systems checked predicts the scale with a decoder head. Ariadne uses fixed per-dataset, per-field constants stored with the model. MPP saves per-sample mean/std and reuses them. The 2412.17184 compressor normalizes each field by its own mean and range. UniTok writes two statistics losslessly as Float32 (64 bits per series).\n\nMEASURED GAIN: When Ariadne stored per-sample mean/std (64 bits per field, counted in the rate) and fine-tuned, it was at least as accurate on 12 of 12 datasets. The best cases were PDEBench CNS 0.395 to 0.213 % and heat 0.432 to 0.391 %. The elasticity plates were not among the 12. No source compares stored with predicted scale directly.\n\nWHY IT FITS HERE (our arithmetic): a 0.10 error in log10 s is a factor of 0.79 or 1.26, i.e. 21-26 % amplitude error. That alone explains the 22 / 21 %. A 16-bit code for log10 s over 20 decades gives at most about 0.04 % scale error. 32 bits over 15,074 nodes is 0.002 bits per value, against Ariadne's 1.75; on a 1,000-node mesh it is 0.03.\n\nCOMPATIBILITY: passes (1), (3), (4), (5). It is a number attached to a channel, not a global token or a unit descriptor. Ariadne also uses stored constants, so scoring ours with a stored scale is like for like.\n\nRISK: this solves reconstruction only. If a later processor must predict an unknown field, it still has to predict that field's scale.\n\nSMALLEST TEST: no training. Quantize log10 s to 16 bits, rescore the existing checkpoints, and expect about 0.54 / 0.93. Separately, check whether the scale head can overfit a few samples, since a systematic 0.10 offset suggests a design or training fault rather than missing information."
+ },
+ {
+  "claim": "RANK 2a, gaps (b) and (d): add message passing between neighbouring node tokens in the DECODER and leave the encoder node-local. This was the most valuable component in Ariadne's ablation.",
+  "confidence": "medium",
+  "vote": "Claim 3 (3-0)",
+  "sources": [
+   "https://arxiv.org/html/2612.19893v1"
+  ],
+  "evidence": "MEASURED (100k steps, 28 datasets, one run per variant): removing decoder messages raises error by 47 % overall, on 28 of 28 datasets, and 1.56x on 2D meshes. On elasticity it goes from 1.66 to 2.66 (linear) and 4.29 to 5.26 (rubber). Neighbour mixing in the encoder is worth only about 5 %, and essentially nothing on elasticity (1.65 / 4.37 without it).\n\nALSO: a quarter of the width (1.1M instead of 14.3M parameters) doubles the error, 2.38x on 2D meshes. Our model has 0.87M, so model size is a plausible limit too.\n\nNEGATIVE: widening only the intra-patch encoder 4x, without retuning, raised error by 22 %.\n\nCOMPATIBILITY: passes all five if the mixing happens only after the node token is formed. It supports the current choice of an encoder that never mixes nodes.\n\nRISK: Ariadne's tokens are quantized patches of up to 32 points, and decoder mixing partly repairs patch-boundary and quantization error. The gain for continuous node tokens may be smaller. Mixing can also blur the node's own value, so keep a direct path from the nearest token.\n\nCOST: one or two k-NN graph layers over N nodes, run once per sample.\n\nSMALLEST TEST: 0, 1 and 2 decoder message layers at matched parameter count, scored separately at encoded nodes and held-out nodes."
+ },
+ {
+  "claim": "RANK 2b, gap (b): make the decoder output equal to interpolation of the decoded node values plus a gated learned residual. This is a design inference; this run produced no verified source on interpolation-preserving decoders.",
+  "confidence": "low",
+  "vote": "No surviving claim on this angle; context from claims 0 and 3 (3-0)",
+  "sources": [
+   "https://arxiv.org/html/2612.19893v1"
+  ],
+  "evidence": "VERIFIED: Ariadne scores its reconstruction at the input points only. It has no withheld-node experiment, so there is no published held-out number to beat. Its only off-node test is on the decoded surfaces of SuperWing, DrivAerNet++ and NASA CRM, at 1.9-4.3 % against linearly interpolated truth.\n\nREASONING FROM YOUR NUMBERS: plain linear interpolation gives 1.6 / 6.7 and our decoder 3.3 / 5.9. The decoder loses on the smooth set because it must relearn linear reproduction, and wins on rubber because it learns something interpolation cannot. A form that starts as interpolation and adds a residual should keep the better of both. Interpolation alone would make rubber worse.\n\nFORM: for general point clouds, use moving-least-squares weights on the k nearest nodes with exact reproduction of constant and linear fields. Barycentric weights are an option when connectivity exists.\n\nCOMPATIBILITY: passes (1)-(5) if it needs only positions and neighbours, not element shape functions.\n\nRISK: neighbours across a hole, crack, contact gap or part boundary must not be averaged, so the gate or neighbour choice has to handle this. Poor neighbour geometry makes the linear fit unstable.\n\nSMALLEST TEST: no training first. Decode values at the 8 nearest encoded nodes, interpolate, and score at the same held-out nodes; expect at most roughly the sum of interpolation and node error (about 2.1 / 7.6). Then train the gated residual. Pass if linear is below 1.6 and rubber below 5.9."
+ },
+ {
+  "claim": "RANK 3, diagnosis for (c) and (d): freeze the decoder and optimize the latents per sample. In Ariadne this showed that the encoder limits accuracy more than quantization, and it gives the strongest Ariadne reference numbers.",
+  "confidence": "medium",
+  "vote": "Merged from claims 0 and 2 (both 3-0)",
+  "sources": [
+   "https://arxiv.org/html/2612.19893v1"
+  ],
+  "evidence": "MEASURED: with a frozen decoder, optimized tokens have 53-57 % of the encoder-token error on meshes, surfaces and volumes at no extra bits. Skipping quantization gains only about 10 %.\n\nELASTICITY, 32 test items (encoder tokens / optimized tokens / encoder continuous / optimized continuous): linear 1.22 / 0.717 / 1.05 / 0.336; rubber 3.24 / 1.34 / 3.03 / 0.829.\n\nCONSEQUENCE: our 0.54 / 0.93 beats every feed-forward Ariadne result, but not its optimized continuous latents. Those are fitted to the test sample itself, so they are a per-sample reference and not a fair feed-forward opponent.\n\nCOST: 400 gradient steps for continuous latents, about 240-930x one encode-decode in Ariadne. Use it as a diagnostic, not as the method.\n\nCOMPATIBILITY: passes all five as a test-time tool.\n\nSMALLEST TEST: optimize the 128-dimensional node tokens of about 32 samples with our decoder frozen. If the error drops by half or more, improve the encoder or its training. If it barely moves, the decoder is the limit. Repeat with the 4-number bottleneck to see whether (c) is an encoder failure or a true capacity limit."
+ },
+ {
+  "claim": "RANK 4, gap (d) and general precision: replace AdamW with Muon for the transformer matrices. It is cheap to test, but the published gain varies from about 8 % to 39 %.",
+  "confidence": "medium",
+  "vote": "Claim 22 (3-0)",
+  "sources": [
+   "https://arxiv.org/html/2501.18972"
+  ],
+  "evidence": "MEASURED: in BCAT (156M parameters, 128x128 fluid forecasting) Muon for matrix weights plus AdamW for the rest cut average relative L2 from 1.92 to 1.18 %, improving all six families. In the same paper, PROSE-FD improved only from 3.32 to 3.04 %.\n\nCONDITIONS: Muon diverged without query-key normalization. The stated overhead below 1 % comes from large-model training. A small-model study found by the verifier reports 149 s against 117 s for a PINN and 204 s against 114 s for DeepONet, with gains of about 15-17 %.\n\nCOMPATIBILITY: passes all five; the architecture is unchanged except for query-key normalization.\n\nRISK: all evidence is from forecasting on regular grids or small PDE networks, not a sub-1M mesh autoencoder. For interatomic potentials, one abstract reports only partial gains for Muon, with SOAP more consistent.\n\nSMALLEST TEST: tuned AdamW, Muon and SOAP at equal wall-clock time, three seeds, reporting displacement error separately. The target is 0.50 to below 0.39 on the linear set."
+ },
+ {
+  "claim": "RANK 5, gap (d) only: a second network trained on the first network's residual helps high-precision reconstruction with a large latent, but does not help a tight bottleneck.",
+  "confidence": "medium",
+  "vote": "Merged from claims 20 and 21 (both 3-0)",
+  "sources": [
+   "https://arxiv.org/html/2404.07200v2"
+  ],
+  "evidence": "MEASURED, forward prediction at similar parameter count: a residual stage lowers FNO error by 42-72 % on five 2D datasets, while enlarging one FNO gives at most 16 %. Against the better-tuned FNO in the same paper the gain on three sets is about 39-64 %.\n\nMEASURED, autoencoding at equal total latent size: 1.89 to 1.14 % at 2:1, 2.51 to 1.82 at 4:1, 3.32 to 2.70 at 8:1, and 4.36 to 4.35 at 16:1.\n\nNEGATIVE: at 16:1 the gain is zero, so splitting the latent into residual stages is not a fix for (c). With small Fourier kernels the gain is only 3-6 %, and the authors tie the effect to an FNO-specific bias.\n\nCOMPATIBILITY: passes all five if both stages read the same node token. A second latent would add bits.\n\nCOST: about twice the parameters and training time, with the first-stage residual rescaled per channel.\n\nSMALLEST TEST: freeze the current model and train a second decoder on residual / RMS(residual), reading the same token. Compare with one decoder of twice the size at equal total steps. Keep it only if displacement falls below 0.39 and the gain exceeds that of the larger decoder."
+ },
+ {
+  "claim": "RANK 6, gap (c): the only node-wise route to low bit rates with evidence is prediction from already decoded neighbours plus a coded residual, kept as a separate storage codec. No source shows it matching Ariadne's accuracy at 1.75 bits.",
+  "confidence": "medium",
+  "vote": "Merged from claims 7, 8, 9, 10, 11, 14 (all 3-0)",
+  "sources": [
+   "https://arxiv.org/html/2312.06080v2",
+   "https://arxiv.org/html/2501.06910v1",
+   "https://arxiv.org/abs/2412.17184"
+  ],
+  "evidence": "MEASURED, neighbour prediction (training-free, no patches): on a 235,055-node ocean mesh, temperature took 26.18 MB against 135.93 MB for SZ3 and 261.75 MB for ZFP. That is about 1.3, 6.5 and 12.6 bits per value (derived), but at only about 30 dB PSNR, an RMSE of about 3 % of the range. For velocity the gain over SZ3 was 2.2x.\n\nMEASURED, coarse grid plus vertex residual: 3.5x (MGARD), 3.1x (SZ3) and 2.3x (ZFP) better compression than file-order serialization, on 12 CFD variables. Node reordering alone reportedly gives about 2x for MGARD and SZ, so that baseline is weak.\n\nNEGATIVE: SZ3 overtakes the neighbour method at loose bounds on some data, and ZFP is best at high bit rate. Coded residual correction dominates storage at high accuracy.\n\nWHY (c) IS HARD (our arithmetic): 1.75 bits per value is 8.75 bits per node for all five fields. Coding each node independently at about 1 % error needs several bits per value, so spatial correlation must be used. That conflicts with a fully independent one-node-one-token code.\n\nCOMPATIBILITY: passes if the residual codec sits outside the encoder and the node token stays 1:1. The published coder needs triangles or tetrahedra and decodes sequentially; a k-NN or coarse-to-fine order would be our adaptation.\n\nSMALLEST TEST: no GPU needed. Predict v from visited neighbours, quantize the residual, entropy-code it, and read off bits per value at 1.24 / 3.82 % relative L1. Include reordered SZ3. If the result is far above 1.75 bits, do not claim the equal-bit axis."
+ },
+ {
+  "claim": "RANK 7, only if the node token is quantized: use a separate fine scalar amplitude code next to the shape code, a learned codebook or FSQ, and learnable per-stage scales. Quantizer choice alone will not close (c).",
+  "confidence": "medium",
+  "vote": "Merged from claims 3, 4, 5, 6, 12 (all 3-0)",
+  "sources": [
+   "https://arxiv.org/html/2602.03915",
+   "https://arxiv.org/html/2612.19893v1",
+   "https://arxiv.org/html/2508.15860v2"
+  ],
+  "evidence": "AMPLITUDE CODE: in Phaedra, adding a 10-bit scalar amplitude stream cut nMAE from 2.603 to 1.522, using 24 instead of 14 bits per latent cell. At equal bits, replacing the scalar with a 5-D FSQ gave about 2.38, so most of the gain is from the scalar code. Gains flatten near 512 levels. A sequential coarse-then-residual version was worse (about 1.85).\n\nCODEBOOK: in Ariadne, FSQ instead of the learned codebook at 23 bits costs 8 % overall and 5 % on 2D meshes.\n\nRESIDUAL FSQ: on ImageNet at 40 bits, a learnable per-stage scale gives L1 0.103 against 0.113 without it, and invertible LayerNorm gives 0.102. The verifier found that the LayerNorm version uses per-sample statistics not counted in the bits, so only the learned scale is a clean equal-bit option.\n\nCOMPATIBILITY: the ideas pass (1)-(5); the published Phaedra network does not transfer, being convolutional, on uniform grids and one channel at a time.\n\nRISK: untested for one token holding several channels at a node. Removing quantization gains Ariadne only about 10 % on meshes, so quantizer tuning is second-order.\n\nSMALLEST TEST: quantize the current token at 2, 4, 8 and 16 bits per value with and without the scalar amplitude code, and plot error against bits. Do this only after the Rank 6 baseline exists."
+ },
+ {
+  "claim": "RANK 8, gap (e): keep per-sample normalization and a per-sample normalized loss, and prove generality with held-out datasets, zero-shot and fine-tuned. The current model already has the first two, so little further gain should be expected from them.",
+  "confidence": "medium",
+  "vote": "Merged from claims 13 (2-1), 16 and 17 (3-0)",
+  "sources": [
+   "https://arxiv.org/html/2310.02994v2",
+   "https://arxiv.org/abs/2412.17184"
+  ],
+  "evidence": "MEASURED in MPP multi-dataset training (116M parameters, 2D PDEBench, next-step prediction): removing per-sample normalization makes error about 6-19x worse, and removing the normalized loss about 4-14x worse. Our asinh(y/s) value with an MSE plus relative L1 loss already follows both ideas.\n\nEVALUATION TEMPLATE: a compressor trained on five scientific datasets was tested on unseen climate data. Zero-shot it was comparable to SZ3 at low error and better at high compression. Fine-tuning gave up to 4x on one variable and up to 3x on four others. Gains are best points, on regular grids, with related weather data in training.\n\nCOMPATIBILITY: normalization and loss pass. MPP's separate embedding weights per system would break requirement (1), so do not copy them.\n\nGAP IN EVIDENCE: no claim on channel-agnostic transformers, random tags, in-context channel identification, synthetic data or dataset balancing survived to this stage. The weakness without channel names therefore has no verified remedy here.\n\nSMALLEST TEST: train jointly with one structural dataset left out, rotate it, and report stored-scale error at encoded and held-out nodes, zero-shot and after a short fixed fine-tuning budget."
+ },
+ {
+  "claim": "FAIR COMPARISON: a convincing \"better than Ariadne\" claim must match bits, scale handling, test items, query positions and training regime. The current evidence supports a narrower claim.",
+  "confidence": "high",
+  "vote": "Merged from claims 0, 1, 2, 8, 11, 13 (13 was 2-1, the rest 3-0)",
+  "sources": [
+   "https://arxiv.org/html/2612.19893v1",
+   "https://arxiv.org/html/2312.06080v2",
+   "https://arxiv.org/html/2501.06910v1",
+   "https://arxiv.org/abs/2412.17184"
+  ],
+  "evidence": "ARIADNE TARGETS, linear / rubber, relative L1 %: pretrained 1.24 / 3.82; fine-tuned 0.971 / 3.11; fine-tuned plus optimized tokens 0.634 / 1.19; per-sample SIREN 1.48 / 4.16; Supernode Perceiver 1.85 / 4.57.\n\nREQUIRED:\n1. Bits: report bits per value for ours, and error-against-bits curves rather than one point. Our 128 numbers per node for 5 fields is an expansion, about 819 bits per value in float32 (derived), so 0.54 / 0.93 is not an equal-bit win.\n2. Scale: stored on both sides with bits counted. Also test Ariadne with per-sample mean/std.\n3. Items: 512 linear and 251 rubber. Ariadne drops 5 of 256 rubber items with stress above 1,000. Fine-tuned and optimized linear results use only 32 items.\n4. Positions: run Ariadne's released code and weights with the same nodes withheld, and include linear interpolation as a baseline.\n5. Regime: compare feed-forward with feed-forward, pretrained with pretrained, and list per-sample optimization separately.\n6. Datasets: one model, several datasets, at least one unseen, zero-shot and fine-tuned.\n7. Classical baselines: SZ3, ZFP and MGARD with a spatially aware ordering or grid-plus-residual, not only file order.\n8. Several seeds.\n\nDEFENSIBLE NOW: \"lower feed-forward error than Ariadne at encoded nodes, without compression, when trained on the benchmark and with the scale stored\"."
+ }
+]
+=== caveats
+COVERAGE: The verified evidence is uneven. Two of the six requested angles have almost none: decoding between nodes (interpolation-preserving decoders, MLS, GAOT, AB-UPT and similar) and unseen or unnamed channels (ChannelViT, tabular in-context models and similar). The advice for gap (b) beyond decoder message passing is our own reasoning, and the no-name weakness in (e) has no verified remedy. This means "not verified in this run", not "no such work exists".
+
+TRANSFER: No source tests one token per mesh node holding several channels. Phaedra, MPP, the residual FNO, Muon, residual FSQ and the scientific-data compressor were all measured on regular grids or images. The mesh compressors are training-free CFD or climate methods. Published percentages show direction, not expected gains here.
+
+SOURCE STRENGTH: Ariadne is a 10-day-old, single-version preprint without independent replication, and its ablations are single runs. The confidence labels describe how well the source supports the statement; transfer to this model is less certain in every case except the scale fix.
+
+VOTES: One claim passed only 2-1 (zero-shot scientific compression). Its safe reading is "comparable to SZ3 at low error, better at high compression". Two claims about residual FSQ in speech audio were refuted 0-3 and are not used.
+
+DERIVED NUMBERS: The bits-per-value figures for the mesh compressors, the scale-code sizes, the 819 bits per value for our token and the 8.75 bits per node are our arithmetic, not from the papers. Our own model's results are taken from the question as given and were not rechecked.
+
+CONFLICT TO DECIDE: A strictly independent node token and equal-bit compression pull against each other. Either the codec uses neighbours outside the token, or the equal-bit axis should be left out of the claim.
+=== openQuestions
+[
+ "What does Ariadne score at withheld nodes on the elasticity plates, using its released code and weights and the same withheld nodes as ours? Without this number, gap (b) has no opponent to beat.",
+ "How many bits per value does a simple neighbour-prediction coder need on these plates to reach 1.24 / 3.82 % relative L1? This decides whether an equal-bit claim is realistic with one token per node.",
+ "Is our remaining error, on displacement and under the 4-number bottleneck, caused by the encoder or by the decoder? The frozen-decoder latent optimization test would answer this.",
+ "Which published method identifies unnamed or unseen channels without per-dataset layers or unit descriptors, and does it work for nodal fields? This angle needs its own search."
+]
+=== refuted
+[
+ {
+  "claim": "At a fixed budget of 24 bits/frame in audio reconstruction (Emilia speech, EnCodec-style autoencoder), 4-stage residual FSQ with invertible LayerNorm on the residuals scores DNSMOS 3.646 +/- 0.251, against 3.518 +/- 0.281 for 4-stage RVQ, 2.965 for single-stage FSQ, 2.814 for LFQ and 2.687 for product VQ-EMA. Multi-stage residual quantization therefore beats single-stage at equal bits. The margin over RVQ is only 3.6%, well inside one reported standard deviation, and DNSMOS is a perceptual speech score, not a numerical field error such as relative L1.",
+  "vote": "0-3",
+  "source": "https://arxiv.org/html/2508.15860v2"
+ },
+ {
+  "claim": "Naively stacking FSQ stages on residuals works poorly because residual magnitude shrinks by a factor below 0.3 per stage while the FSQ boundaries stay fixed. At equal bits, unconditioned 4-stage residual FSQ scores 3.187 DNSMOS, against 3.421 with a learnable per-stage scale and 3.646 with invertible LayerNorm. Unconditioned residual FSQ is thus worse than plain RVQ (3.518), a negative result for naive RFSQ. The decay law is stated as an empirical finding, with no supporting plot or table in the paper.",
+  "vote": "0-3",
+  "source": "https://arxiv.org/html/2508.15860v2"
+ }
+]
+=== unverified
+[]
+=== sources
+[
+ {
+  "url": "https://arxiv.org/html/2612.19893v1",
+  "quality": "primary",
+  "angle": "Ariadne, competing physical-field tokenizers, and rate-distortion compression",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2602.03915",
+  "quality": "primary",
+  "angle": "Ariadne, competing physical-field tokenizers, and rate-distortion compression",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2501.06910v1",
+  "quality": "primary",
+  "angle": "Ariadne, competing physical-field tokenizers, and rate-distortion compression",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2312.06080v2",
+  "quality": "primary",
+  "angle": "Ariadne, competing physical-field tokenizers, and rate-distortion compression",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2508.15860v2",
+  "quality": "primary",
+  "angle": "Ariadne, competing physical-field tokenizers, and rate-distortion compression",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/abs/2412.17184",
+  "quality": "primary",
+  "angle": "Ariadne, competing physical-field tokenizers, and rate-distortion compression",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2310.02994v2",
+  "quality": "primary",
+  "angle": "Amplitude and scale handling",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/pdf/2606.09861",
+  "quality": "primary",
+  "angle": "Amplitude and scale handling",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2404.07200v2",
+  "quality": "primary",
+  "angle": "High-precision regression: spectral bias, multi-stage residuals, optimizers, binding",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2501.18972",
+  "quality": "primary",
+  "angle": "High-precision regression: spectral bias, multi-stage residuals, optimizers, binding",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/pdf/2607.02499",
+  "quality": "primary",
+  "angle": "High-precision regression: spectral bias, multi-stage residuals, optimizers, binding",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/pdf/2210.13447",
+  "quality": "primary",
+  "angle": "High-precision regression: spectral bias, multi-stage residuals, optimizers, binding",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/pdf/2302.12826",
+  "quality": "primary",
+  "angle": "High-precision regression: spectral bias, multi-stage residuals, optimizers, binding",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/abs/2609.02833",
+  "quality": "primary",
+  "angle": "Interpolation-consistent query decoding between mesh nodes",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2502.09692v4",
+  "quality": "primary",
+  "angle": "Interpolation-consistent query decoding between mesh nodes",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/abs/2412.02304",
+  "quality": "primary",
+  "angle": "Interpolation-consistent query decoding between mesh nodes",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2612.19893",
+  "quality": "primary",
+  "angle": "One model for many datasets, heterogeneous and unseen channels",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2605.15284",
+  "quality": "primary",
+  "angle": "One model for many datasets, heterogeneous and unseen channels",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2603.05598v2",
+  "quality": "primary",
+  "angle": "One model for many datasets, heterogeneous and unseen channels",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2602.11139v2",
+  "quality": "primary",
+  "angle": "One model for many datasets, heterogeneous and unseen channels",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2403.12553v2",
+  "quality": "primary",
+  "angle": "One model for many datasets, heterogeneous and unseen channels",
+  "claimCount": 5
+ },
+ {
+  "url": "https://arxiv.org/html/2405.16419v2",
+  "quality": "primary",
+  "angle": "One model for many datasets, heterogeneous and unseen channels",
+  "claimCount": 5
+ }
+]
+=== stats
+{
+ "angles": 5,
+ "sourcesFetched": 22,
+ "claimsExtracted": 110,
+ "claimsVerified": 25,
+ "confirmed": 23,
+ "killed": 2,
+ "unverified": 0,
+ "afterSynthesis": 10,
+ "urlDupes": 2,
+ "budgetDropped": 6,
+ "agentCalls": 104
+}

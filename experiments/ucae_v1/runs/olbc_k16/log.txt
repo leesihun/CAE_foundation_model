@@ -1,0 +1,47 @@
+step 200 loss_v 0.4890 loss_logs 1.6816 lr 1.21e-04 59s
+step 400 loss_v 0.3781 loss_logs 0.7200 lr 2.41e-04 134s
+step 600 loss_v 0.2616 loss_logs 0.1920 lr 3.00e-04 245s
+step 800 loss_v 0.1101 loss_logs 0.0838 lr 3.00e-04 411s
+step 1000 loss_v 0.0262 loss_logs 0.0723 lr 3.00e-04 585s
+step 1200 loss_v 0.0187 loss_logs 0.0670 lr 2.99e-04 706s
+step 1400 loss_v 0.0161 loss_logs 0.0559 lr 2.99e-04 803s
+step 1600 loss_v 0.0151 loss_logs 0.0487 lr 2.99e-04 900s
+step 1800 loss_v 0.0107 loss_logs 0.0410 lr 2.99e-04 998s
+step 2000 loss_v 0.0119 loss_logs 0.0340 lr 2.98e-04 1164s
+step 2200 loss_v 0.0100 loss_logs 0.0311 lr 2.98e-04 1471s
+step 2400 loss_v 0.0092 loss_logs 0.0288 lr 2.97e-04 1640s
+step 2600 loss_v 0.0085 loss_logs 0.0262 lr 2.97e-04 1800s
+step 2800 loss_v 0.0097 loss_logs 0.0269 lr 2.96e-04 1961s
+step 3000 loss_v 0.0077 loss_logs 0.0229 lr 2.96e-04 2121s
+step 3200 loss_v 0.0077 loss_logs 0.0218 lr 2.95e-04 2298s
+step 3400 loss_v 0.0072 loss_logs 0.0227 lr 2.95e-04 2460s
+step 3600 loss_v 0.0072 loss_logs 0.0214 lr 2.94e-04 2625s
+step 3800 loss_v 0.0074 loss_logs 0.0227 lr 2.93e-04 2791s
+step 4000 loss_v 0.0067 loss_logs 0.0213 lr 2.93e-04 2958s
+step 4200 loss_v 0.0072 loss_logs 0.0199 lr 2.92e-04 3124s
+step 4400 loss_v 0.0073 loss_logs 0.0195 lr 2.91e-04 3290s
+step 4600 loss_v 0.0078 loss_logs 0.0180 lr 2.90e-04 3436s
+step 4800 loss_v 0.0084 loss_logs 0.0155 lr 2.89e-04 3597s
+step 5000 loss_v 0.0069 loss_logs 0.0125 lr 2.89e-04 3755s
+eval step 5000
+  olbc_lin               u_x(next)          relL2 0.2244  (true scale 0.0621)  sample_mean 0.8418  |dlog10 s| 0.092  n=30
+  olbc_lin               u_y(next)          relL2 0.2633  (true scale 0.0850)  sample_mean 0.7906  |dlog10 s| 0.094  n=30
+  olbc_lin               s_xx(next)         relL2 0.2854  (true scale 0.1515)  sample_mean 0.9587  |dlog10 s| 0.085  n=30
+  olbc_lin               s_xy(next)         relL2 0.1784  (true scale 0.1466)  sample_mean 0.9618  |dlog10 s| 0.045  n=30
+  olbc_lin               s_yy(next)         relL2 0.2360  (true scale 0.1596)  sample_mean 0.9667  |dlog10 s| 0.067  n=30
+  olbc_rub               u_x(next)          relL2 0.1430  (true scale 0.0756)  sample_mean 0.8404  |dlog10 s| 0.047  n=30
+  olbc_rub               u_y(next)          relL2 0.1303  (true scale 0.0813)  sample_mean 0.8516  |dlog10 s| 0.055  n=30
+  olbc_rub               s_xx(next)         relL2 0.5994  (true scale 0.5716)  sample_mean 0.9735  |dlog10 s| 0.106  n=26
+  olbc_rub               s_xy(next)         relL2 0.4801  (true scale 0.3724)  sample_mean 0.9816  |dlog10 s| 0.118  n=26
+  olbc_rub               s_yy(next)         relL2 0.6024  (true scale 0.5791)  sample_mean 0.9819  |dlog10 s| 0.081  n=26
+step 5200 loss_v 0.0065 loss_logs 0.0127 lr 2.88e-04 3974s
+step 5400 loss_v 0.0079 loss_logs 0.0125 lr 2.87e-04 4133s
+step 5600 loss_v 0.0054 loss_logs 0.0114 lr 2.86e-04 4292s
+step 5800 loss_v 0.0055 loss_logs 0.0108 lr 2.85e-04 4450s
+step 6000 loss_v 0.0054 loss_logs 0.0100 lr 2.84e-04 4609s
+step 6200 loss_v 0.0062 loss_logs 0.0112 lr 2.83e-04 4767s
+step 6400 loss_v 0.0062 loss_logs 0.0101 lr 2.81e-04 4927s
+step 6600 loss_v 0.0063 loss_logs 0.0099 lr 2.80e-04 5087s
+step 6800 loss_v 0.0061 loss_logs 0.0104 lr 2.79e-04 5246s
+step 7000 loss_v 0.0052 loss_logs 0.0093 lr 2.78e-04 5406s
+step 7200 loss_v 0.0059 loss_logs 0.0100 lr 2.77e-04 5497s

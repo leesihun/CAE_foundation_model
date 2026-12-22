@@ -1,0 +1,226 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{pfaff2021mesh}
+T.~Pfaff, M.~Fortunato, A.~Sanchez-Gonzalez, P.~W. Battaglia,
+  \href{https://arxiv.org/abs/2010.03409}{Learning mesh-based simulation with
+  graph networks}, in: International Conference on Learning Representations,
+  2021.
+\newline\urlprefix\url{https://arxiv.org/abs/2010.03409}
+
+\bibitem{lee2026himgn}
+S.~Lee, D.-H. Park, T.~Bang, S.-H. Kang,
+  \href{https://arxiv.org/abs/2608.13827}{{HI-MeshGraphNets}: Efficient and
+  accurate mesh-based physics learning with hierarchical multi-scale graph
+  neural networks}, arXiv:2608.13827 (2026).
+\newline\urlprefix\url{https://arxiv.org/abs/2608.13827}
+
+\bibitem{li2023geometry}
+Z.~Li, N.~Kovachki, C.~Choy, B.~Li, J.~Kossaifi, S.~Otta, M.~A. Nabian,
+  M.~Stadler, C.~Hundt, K.~Azizzadenesheli, et~al., Geometry-informed neural
+  operator for large-scale {3D PDEs}, in: Advances in Neural Information
+  Processing Systems, Vol.~36, 2023, pp. 35836--35854.
+
+\bibitem{li2023geofno}
+Z.~Li, D.~Z. Huang, B.~Liu, A.~Anandkumar, Fourier neural operator with learned
+  deformations for {PDEs} on general geometries, Journal of Machine Learning
+  Research 24~(388) (2023) 1--26.
+
+\bibitem{wu2024transolver}
+H.~Wu, H.~Luo, H.~Wang, J.~Wang, M.~Long, Transolver: A fast transformer solver
+  for {PDEs} on general geometries, in: Proceedings of the 41st International
+  Conference on Machine Learning, Vol. 235 of Proceedings of Machine Learning
+  Research, 2024, pp. 53681--53705.
+
+\bibitem{alkin2024upt}
+B.~Alkin, A.~F{\"u}rst, S.~Schmid, L.~Gruber, M.~Holzleitner, J.~Brandstetter,
+  \href{https://arxiv.org/abs/2402.12365}{Universal physics transformers: A
+  framework for efficiently scaling neural operators}, in: Advances in Neural
+  Information Processing Systems, Vol.~37, 2024.
+\newline\urlprefix\url{https://arxiv.org/abs/2402.12365}
+
+\bibitem{alkin2025ab}
+B.~Alkin, M.~Bleeker, R.~Kurle, T.~Kronlachner, R.~Sonnleitner, M.~Dorfer,
+  J.~Brandstetter, {AB-UPT}: Scaling neural {CFD} surrogates for high-fidelity
+  automotive aerodynamics simulations via anchored-branched universal physics
+  transformers, arXiv preprint arXiv:2502.09692 (2025).
+
+\bibitem{nguyen2023climax}
+T.~Nguyen, J.~Brandstetter, A.~Kapoor, J.~K. Gupta, A.~Grover,
+  \href{https://arxiv.org/abs/2301.10343}{{ClimaX}: A foundation model for
+  weather and climate}, in: Proceedings of the 40th International Conference on
+  Machine Learning, Vol. 202 of Proceedings of Machine Learning Research, 2023.
+\newline\urlprefix\url{https://arxiv.org/abs/2301.10343}
+
+\bibitem{mccabe2024mpp}
+M.~McCabe, et~al., \href{https://arxiv.org/abs/2310.02994}{Multiple physics
+  pretraining for spatiotemporal surrogate models}, in: Advances in Neural
+  Information Processing Systems, Vol.~37, 2024.
+\newline\urlprefix\url{https://arxiv.org/abs/2310.02994}
+
+\bibitem{lingsch2026ariadne}
+L.~Lingsch, S.~Mousavi, L.~De~Lorenzis, S.~Mishra,
+  \href{https://arxiv.org/abs/2612.19893}{Ariadne: Discrete tokenization for
+  the physical sciences on arbitrary domains}, arXiv:2612.19893 (2026).
+\newline\urlprefix\url{https://arxiv.org/abs/2612.19893}
+
+\bibitem{casenave2026physicl}
+F.~Casenave, \href{https://arxiv.org/abs/2611.15965}{{PhysICL}: In-context
+  learning of physical fields on unstructured meshes from procedural priors},
+  arXiv:2611.15965 (2026).
+\newline\urlprefix\url{https://arxiv.org/abs/2611.15965}
+
+\bibitem{hollmann2025tabpfn}
+N.~Hollmann, S.~M{\"u}ller, L.~Purucker, A.~Krishnakumar, M.~K{\"o}rfer, S.~B.
+  Hoo, R.~T. Schirrmeister, F.~Hutter, Accurate predictions on small data with
+  a tabular foundation model, Nature 637 (2025) 319--326.
+
+\bibitem{ueyama2024vartex}
+A.~Ueyama, K.~Kawamoto, H.~Kera,
+  \href{https://arxiv.org/abs/2406.19615}{{VarteX}: Enhancing weather forecast
+  through distributed variable representation}, arXiv:2406.19615 (2024).
+\newline\urlprefix\url{https://arxiv.org/abs/2406.19615}
+
+\bibitem{gorishniy2022embeddings}
+Y.~Gorishniy, I.~Rubachev, A.~Babenko,
+  \href{https://arxiv.org/abs/2203.05556}{On embeddings for numerical features
+  in tabular deep learning}, in: Advances in Neural Information Processing
+  Systems, Vol.~35, 2022.
+\newline\urlprefix\url{https://arxiv.org/abs/2203.05556}
+
+\bibitem{dumbser2017cweno}
+M.~Dumbser, W.~Boscheri, M.~Semplice, G.~Russo, Central weighted {ENO} schemes
+  for hyperbolic conservation laws on fixed and moving unstructured meshes,
+  SIAM Journal on Scientific Computing 39~(6) (2017) A2564--A2591.
+\newblock \href {https://doi.org/10.1137/17M1111036}
+  {\path{doi:10.1137/17M1111036}}.
+
+\bibitem{stevens2020wenonn}
+B.~Stevens, T.~Colonius, Enhancement of shock-capturing methods via machine
+  learning, Theoretical and Computational Fluid Dynamics 34~(4) (2020)
+  483--496.
+\newblock \href {https://doi.org/10.1007/s00162-020-00531-1}
+  {\path{doi:10.1007/s00162-020-00531-1}}.
+
+\bibitem{ding2023hint}
+S.~Ding, B.~Xia, D.~Bu, Accurate interpolation for scattered data through
+  hierarchical residual refinement, in: Advances in Neural Information
+  Processing Systems, Vol.~36, 2023, pp. 9144--9155.
+\newblock \href {https://doi.org/10.52202/075280-0402}
+  {\path{doi:10.52202/075280-0402}}.
+
+\bibitem{qi2017pointnet}
+C.~R. Qi, H.~Su, K.~Mo, L.~J. Guibas, {PointNet}: Deep learning on point sets
+  for {3D} classification and segmentation, in: 2017 IEEE Conference on
+  Computer Vision and Pattern Recognition (CVPR), 2017, pp. 77--85.
+\newblock \href {https://doi.org/10.1109/CVPR.2017.16}
+  {\path{doi:10.1109/CVPR.2017.16}}.
+
+\bibitem{hong2024deepjeb}
+S.~Hong, Y.~Kwon, D.~Shin, J.~Park, N.~Kang,
+  \href{https://arxiv.org/abs/2406.09047}{{DeepJEB}: {3D} deep learning-based
+  synthetic jet engine bracket dataset}, arXiv:2406.09047 (2024).
+\newline\urlprefix\url{https://arxiv.org/abs/2406.09047}
+
+\bibitem{hendrycks2016gelu}
+D.~Hendrycks, K.~Gimpel, Gaussian error linear units ({GELUs}), arXiv preprint
+  arXiv:1606.08415 (2016).
+
+\bibitem{vaswani2017attention}
+A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N. Gomez,
+  {\L}.~Kaiser, I.~Polosukhin, Attention is all you need, in: Advances in
+  Neural Information Processing Systems, Vol.~30, 2017.
+
+\bibitem{xiong2020prenorm}
+R.~Xiong, Y.~Yang, D.~He, K.~Zheng, S.~Zheng, C.~Xing, H.~Zhang, Y.~Lan,
+  L.~Wang, T.~Liu, On layer normalization in the transformer architecture, in:
+  International Conference on Machine Learning, 2020, pp. 10524--10533.
+
+\bibitem{he2016resnet}
+K.~He, X.~Zhang, S.~Ren, J.~Sun, Deep residual learning for image recognition,
+  in: IEEE Conference on Computer Vision and Pattern Recognition, 2016, pp.
+  770--778.
+
+\bibitem{ba2016layernorm}
+J.~L. Ba, J.~R. Kiros, G.~E. Hinton, Layer normalization, arXiv:1607.06450
+  (2016).
+
+\bibitem{hafner2025dreamerv3}
+D.~Hafner, J.~Pasukonis, J.~Ba, T.~Lillicrap,
+  \href{https://arxiv.org/abs/2301.04104}{Mastering diverse control tasks
+  through world models}, NatureArXiv:2301.04104 (2025).
+\newline\urlprefix\url{https://arxiv.org/abs/2301.04104}
+
+\bibitem{rasul2023lagllama}
+K.~Rasul, A.~Ashok, et~al.,
+  \href{https://arxiv.org/abs/2310.08278}{Lag-{Llama}: Towards foundation
+  models for probabilistic time series forecasting}, arXiv:2310.08278 (2023).
+\newline\urlprefix\url{https://arxiv.org/abs/2310.08278}
+
+\bibitem{lee2019set}
+J.~Lee, Y.~Lee, J.~Kim, A.~Kosiorek, S.~Choi, Y.~W. Teh, Set transformer: A
+  framework for attention-based permutation-invariant neural networks, in:
+  Proceedings of the 36th International Conference on Machine Learning, Vol.~97
+  of Proceedings of Machine Learning Research, 2019, pp. 3744--3753.
+
+\bibitem{mildenhall2020nerf}
+B.~Mildenhall, P.~P. Srinivasan, M.~Tancik, J.~T. Barron, R.~Ramamoorthi,
+  R.~Ng, {NeRF}: Representing scenes as neural radiance fields for view
+  synthesis, in: European Conference on Computer Vision (ECCV), Vol. 12346 of
+  Lecture Notes in Computer Science, 2020, pp. 405--421.
+
+\bibitem{tancik2020fourier}
+M.~Tancik, P.~P. Srinivasan, B.~Mildenhall, S.~Fridovich-Keil, N.~Raghavan,
+  U.~Singhal, R.~Ramamoorthi, J.~T. Barron, R.~Ng, Fourier features let
+  networks learn high frequency functions in low dimensional domains, in:
+  Advances in Neural Information Processing Systems, Vol.~33, 2020, pp.
+  7537--7547.
+
+\bibitem{lancaster1981mls}
+P.~Lancaster, K.~Salkauskas, Surfaces generated by moving least squares
+  methods, Mathematics of Computation 37~(155) (1981) 141--158.
+\newblock \href {https://doi.org/10.1090/S0025-5718-1981-0616367-1}
+  {\path{doi:10.1090/S0025-5718-1981-0616367-1}}.
+
+\bibitem{belytschko1994efg}
+T.~Belytschko, Y.~Y. Lu, L.~Gu, Element-free {Galerkin} methods, International
+  Journal for Numerical Methods in Engineering 37~(2) (1994) 229--256.
+\newblock \href {https://doi.org/10.1002/nme.1620370205}
+  {\path{doi:10.1002/nme.1620370205}}.
+
+\bibitem{levin2025ddmls}
+D.~Levin, J.~M. Ram{\'o}n, J.~Ruiz-{\'A}lvarez, D.~F. Y{\'a}{\~n}ez,
+  Data-dependent moving least squares, Applied Numerical Mathematics 216 (2025)
+  56--75.
+\newblock \href {https://doi.org/10.1016/j.apnum.2025.05.002}
+  {\path{doi:10.1016/j.apnum.2025.05.002}}.
+
+\bibitem{barwey2025srgnn}
+S.~Barwey, P.~Pal, S.~Patel, R.~Balin, B.~Lusch, V.~Vishwanath, R.~Maulik,
+  R.~Balakrishnan, Mesh-based super-resolution of fluid flows with multiscale
+  graph neural networks, Computer Methods in Applied Mechanics and Engineering
+  443 (2025) 118072.
+\newblock \href {https://doi.org/10.1016/j.cma.2025.118072}
+  {\path{doi:10.1016/j.cma.2025.118072}}.
+
+\bibitem{loshchilov2019adamw}
+I.~Loshchilov, F.~Hutter, Decoupled weight decay regularization, in:
+  International Conference on Learning Representations, 2019.
+
+\bibitem{mousavi2026olbc}
+S.~Mousavi, S.~Mishra, L.~De~Lorenzis, Imposing boundary conditions on neural
+  operators via learned function extensions, in: International Conference on
+  Machine Learning (ICML), 2026, arXiv:2602.04923.
+
+\bibitem{boussif2022magnet}
+O.~Boussif, Y.~Bengio, L.~Benabbou, D.~Assouline, {MAgNet}: Mesh agnostic
+  neural {PDE} solver, in: Advances in Neural Information Processing Systems,
+  Vol.~35, 2022, pp. 31972--31985.
+\newblock \href {https://doi.org/10.52202/068431-2317}
+  {\path{doi:10.52202/068431-2317}}.
+
+\end{thebibliography}

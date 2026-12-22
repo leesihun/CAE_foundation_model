@@ -1,0 +1,3 @@
+step 200 loss_v 0.4890 loss_logs 1.6816 lr 1.21e-04 1311s
+step 400 loss_v 0.3738 loss_logs 0.7219 lr 2.41e-04 2457s
+step 600 loss_v 0.2507 loss_logs 0.2128 lr 3.00e-04 3594s

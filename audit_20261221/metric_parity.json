@@ -1,0 +1,12 @@
+{
+ "input": {
+  "mean_relL1": 0.0,
+  "mean_relL2": 0.0,
+  "pooled_relL1": 0.0
+ },
+ "decoded": {
+  "mean_relL1": 0.0,
+  "mean_relL2": 0.0,
+  "pooled_relL1": 0.0
+ }
+}

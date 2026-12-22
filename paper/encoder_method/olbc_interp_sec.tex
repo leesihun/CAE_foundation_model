@@ -1,0 +1,21 @@
+% Paragraph and table on the interpolating decoder on the elasticity benchmark. Goes before "The comparison has four limits." in sec:ariadne.
+% Numbers: olbc_interp_results.tex, written by make_olbc_interp.py.
+\paragraph{The interpolating decoder on this benchmark} The error at held-out nodes can be lowered without changing the third model. We trained the interpolating decoder of Section~\ref{sec:interp} on top of it, with the weights of the model frozen, for $6{,}000$ updates on the training samples of the linear set alone, and a second time for $12{,}000$ updates on the training samples of both sets. The other settings are those of Section~\ref{sec:interp}, except that the number of encoded nodes is not limited to $8{,}192$: between $30\%$ and $90\%$ of the $15{,}074$ nodes are encoded. Table~\ref{tab:olbc_interp} gives the error at the half of the nodes that is not encoded; the two rules of Section~\ref{sec:interp} are not used. The halves are drawn anew, so that the rows of the direct read-out and of the linear interpolation of the true values differ from Table~\ref{tab:ariadne_more}, on the rubber set by more than on the linear set because few samples with sharp peaks carry a large part of the pooled error. On the linear set, the decoder lowers the error from $\OiLinDirectL\%$ to $\OiLinMixL\%$. A polynomial of degree two through the decoded values reaches $\OiLinPolyL\%$ without training, and $\OiLinPolyAsL\%$ when it is fitted to the compressed values. On the rubber set, which this decoder did not see in training, its error is $\OiLinMixR\%$, below the direct read-out ($\OiLinDirectR\%$) and the polynomial of degree two ($\OiLinPolyR\%$), but above the fit to the compressed values ($\OiLinPolyAsR\%$): trained without peaks as sharp as those of the rubber set, the network is not better there than a fixed choice of this candidate. Trained on both sets, it has errors of $\OiBothMixL\%$ and $\OiBothMixR\%$, on the rubber set below all other rows of Table~\ref{tab:olbc_interp} that start from the decoded values, and on the linear set slightly above the decoder trained on that set alone.
+
+For $24$ evenly spaced test samples per set, we also encoded the same halves of the nodes with the pretrained Ariadne, with its released code and weights, and decoded at the other half. Its error there is $\OiAriOffL\%$ and $\OiAriOffR\%$, that of our decoder on the same nodes $\OiLinMixLSub\%$ and $\OiLinMixRSub\%$ when it is trained on the linear set, and $\OiBothMixLSub\%$ and $\OiBothMixRSub\%$ when it is trained on both. The pooled error of the rubber set says little here, because one of the $24$ samples carries more than $70\%$ of the error of $\sigma_{xx}$ and $\sigma_{yy}$ for both methods. We therefore also compare the samples one by one: the median over the samples, averaged over the fields, is $\OiAriMedL\%$ and $\OiAriMedR\%$ for Ariadne and $\OiBothMedL\%$ and $\OiBothMedR\%$ for our decoder trained on both sets, and the error of our decoder is lower in $\OiBothWinL$ of the $\OiPairsL$ pairs of a sample and a field with finite values on the linear set and in $\OiBothWinR$ of the $\OiPairsR$ on the rubber set. The setting favors our model: a random half of the nodes is an irregular spacing on which Ariadne was not trained, it leaves Ariadne $\OiAriTokL$ instead of $1{,}145$ tokens of 23 bits per field, and our node tokens hold $128$ numbers for each encoded node.
+
+\begin{table}[!htbp]
+\centering
+\caption{Relative $L_1$ error (\%) at the half of the nodes that is not encoded, elasticity benchmark, input scale. All: full test splits ($512$ and $251$ samples). 24 samples: evenly spaced test samples with the same halves of the nodes for all methods. The five rows between the two inner rules use the third model with frozen weights. Interpolating decoder: trained on the linear set or on both sets. Last three rows: references; the last two of them are errors at the encoded half of the nodes. --: not evaluated.}
+\label{tab:olbc_interp}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+ & \multicolumn{2}{c}{All} & \multicolumn{2}{c}{24 samples} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Read-out & Linear & Rubber & Linear & Rubber \\
+\midrule
+\OiRows
+\bottomrule
+\end{tabular}
+\end{table}

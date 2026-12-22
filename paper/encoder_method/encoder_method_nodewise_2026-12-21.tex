@@ -1,0 +1,388 @@
+\documentclass[preprint,12pt]{elsarticle}
+% Methodology section only. Format follows AI-CAE4ALL/paper/HI-MGN-V/HI-MGN-V.tex.
+% Build: pdflatex encoder_method; bibtex encoder_method; pdflatex encoder_method; pdflatex encoder_method
+% Earlier drafts: encoder_method_before_channelwise_2026-12-21.tex (node-wise, name-blind)
+%                 encoder_method_anchor_level_2026-12-21.tex (channel tokens at anchors)
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[section]{placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks,breaklinks]{hyperref}
+\usepackage{xurl}
+\setlength{\belowcaptionskip}{4pt}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\by}{\mathbf{y}}
+\newcommand{\bz}{\mathbf{z}}
+\newcommand{\bh}{\mathbf{h}}
+\newcommand{\be}{\mathbf{e}}
+\newcommand{\bt}{\mathbf{t}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\bp}{\mathbf{p}}
+\newcommand{\bg}{\mathbf{g}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\ba}{\mathbf{a}}
+\newcommand{\MLP}{\mathrm{MLP}}
+\newcommand{\MHA}{\mathrm{MHA}}
+\newcommand{\GELU}{\mathrm{GELU}}
+\newcommand{\unk}{\langle\mathrm{unk}\rangle}
+
+\newtheorem{proposition}{Proposition}
+
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+
+% palette of the HI-MGN-V figures (figures/hiv_style.tex)
+\definecolor{ink}{HTML}{1E2A36}
+\definecolor{muted}{HTML}{56656F}
+\definecolor{net}{HTML}{24578F}
+\definecolor{prior}{HTML}{00756B}
+\definecolor{post}{HTML}{71488A}
+\definecolor{lat}{HTML}{C0560F}
+
+\setlength{\emergencystretch}{2em}
+
+\journal{Computer Methods in Applied Mechanics and Engineering}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{A channel-wise universal encoder for structural analysis results: methodology}
+
+\author[1]{SiHun Lee}
+\ead{kevin1007kr@gmail.com}
+
+\affiliation[1]{organization={Mobile Experience, Digital Twin AX Lab., Samsung Electronics Co.}, addressline={129, Samsung-ro, Yeongtong-gu}, city={Suwon-si}, postcode={16677}, state={Gyeonggi-do}, country={Republic of Korea}}
+
+\end{frontmatter}
+
+% The Methodology is numbered as Section 2, after the Introduction of the full paper.
+\setcounter{section}{1}
+
+%======================================================================
+\section{Methodology}\label{sec:method}
+% ----------------------------------------------------------------------
+\subsection{Model definition}\label{sec:problem}
+
+We consider a collection of structural analysis results that differ in geometry, mesh, physics and in the quantities that are reported. One analysis result is referred to as a sample. A sample is defined on the $N$ nodes of its mesh and holds $K$ channels of physical fields: each channel carries one physical quantity, such as a displacement component, a stress component, a temperature or a material property. Both $N$ and $K$ change from one sample to another, and so do the quantities: one sample may have a traction channel, another a temperature and a thermal expansion coefficient channel. The channels are stored in an arbitrary order, a channel may have values on a part of the domain only, and the name of a channel may be known, known under a solver-specific label, or unknown.
+
+The model consists of an encoder, which maps a sample to a latent representation, and a decoder, which returns the value of any channel at any position from that representation. It satisfies the following requirements.
+\begin{itemize}
+\item \textit{Arbitrary domain.} The model takes any mesh, regardless of its number of nodes, element type or connectivity.
+\item \textit{Any set of channels.} The model takes any number of channels in any order, each with its own support, and its output does not depend on the order of the channels.
+\item \textit{Optional names.} A channel name is used when it is available and is not required otherwise.
+\item \textit{One token per node.} The encoder represents every node by one token of fixed size, whatever channels the node carries. Any reduction of the resolution is part of the processor and does not depend on the channels.
+\item \textit{Queries by position and channel.} The decoder returns the value of a channel at a given position, so that a channel can be reconstructed, or predicted when it is not in the input.
+\end{itemize}
+
+The encoder separates two questions that a node-wise encoder has to answer at once: what value a channel has at a node, and which physical quantity the channel carries. The first question is answered by a value tokenizer that reads one value of one channel and no name, and whose weights are shared by all channels, as in the channel-wise tokenization of Ariadne \cite{lingsch2026ariadne}. The second question is answered afterwards, by adding an identity embedding to the tokens of each channel. The tokens of all channels at a node are then aggregated into one node token, as in the variable aggregation of ClimaX \cite{nguyen2023climax}, and the node tokens are processed by a latent transformer in the manner of UPT \cite{alkin2024upt} and the Perceiver \cite{jaegle2021perceiver,jaegle2022perceiverio}. Fig.~\ref{fig:overview} shows the resulting data flow.
+
+The separation fixes what the model can and cannot do. A channel that is present in the input is represented by the tokenizer whether or not its quantity was seen in training, since the tokenizer reads only values. A channel that is absent from the input, such as the stress in a forward analysis, can only be requested by its identity, and the identity of an absent channel is given by its name. The model therefore predicts absent channels whose names were seen in training. A quantity that is absent from both the input and the training set cannot be predicted without solved examples of it; this case is left to fine-tuning or to in-context learning from solved examples \cite{casenave2026physicl}.
+
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small,
+  every node/.style={text=ink},
+  stage/.style={draw=#1,line width=.8pt,fill=#1!7,rounded corners=3pt,align=center,
+    text width=2.95cm,minimum height=1.35cm,inner sep=3pt},
+  inbox/.style={draw=ink,line width=.8pt,fill=white,rounded corners=3pt,align=left,
+    text width=2.3cm,inner sep=4pt},
+  shp/.style={font=\sffamily\footnotesize,text=muted,inner sep=1pt},
+  arr/.style={draw=ink,line width=.65pt,-{Stealth[length=1.9mm,width=1.4mm]}},
+  parr/.style={draw=prior,line width=.65pt,-{Stealth[length=1.9mm,width=1.4mm]}},
+  iarr/.style={draw=lat,line width=.8pt,-{Stealth[length=1.9mm,width=1.4mm]}},
+]
+% inputs
+\node[inbox] (in) at (-0.7,0) {%
+  \textbf{Sample}\\[2pt]
+  $\hat X$\hfill$N{\times}3$\\
+  $L$\hfill$1$\\
+  $Y,B$\hfill$N{\times}K$\\
+  names\hfill$n_k$\\
+  tags\hfill$\bt_k$};
+\node[shp,anchor=north] at (in.south) {Sec.~\ref{sec:input}};
+% row 1: per node
+\node[stage=net] (tok) at (3.75,1.05) {Value tokenizer\\[1pt]\footnotesize per entry, no name};
+\node[shp,anchor=north] at (tok.south) {$N{\times}K{\times}256$};
+\node[stage=lat] (id) at (7.1,1.05) {$+$ identity $\be_k$\\[1pt]\footnotesize name $+$ tag};
+\node[shp,anchor=north] at (id.south) {$N{\times}K{\times}256$};
+\node[stage=net] (pool) at (10.45,1.05) {Channel pooling\\[1pt]\footnotesize attention, per node};
+\node[shp,anchor=north] at (pool.south) {$N{\times}256$};
+\node[circle,draw=ink,line width=.7pt,fill=white,inner sep=0pt,minimum size=4.2mm,font=\small] (plus) at (12.5,1.05) {$+$};
+\node[shp,anchor=south] (pl) at (12.5,1.95) {$\gamma(\hat\bx_i),\gamma(\log L)$};
+\node[stage=net,fill=net!16] (nod) at (14.4,1.05) {Node tokens\\$H$};
+\node[shp,anchor=north] at (nod.south) {$N{\times}256$};
+% row 2: processor and decoder
+\node[stage=post] (lat) at (14.4,-1.75) {Processor\\[1pt]\footnotesize supernodes $\to Z$};
+\node[shp,anchor=north] at (lat.south) {$N_s{\times}256\to M{\times}256$};
+\node[stage=post] (dec) at (10.45,-1.75) {Decoder\\[1pt]\footnotesize cross-attention};
+\node[shp,anchor=north] at (dec.south) {value $+$ scale};
+\node[shp,anchor=south] (ql) at (10.45,-0.82) {query $(\hat\bx,\be_k)$};
+\node[stage=ink,fill=white] (out) at (7.1,-1.75) {$\hat y_k(\hat\bx)$\\[1pt]\footnotesize any channel,\\[-1pt]\footnotesize any point};
+% wires
+\coordinate (j) at ($(in.east)+(0.25,0)$);
+\draw[line width=.65pt,draw=ink] (in.east) -- (j);
+\draw[arr] (j) |- (tok.west);
+\draw[arr] (tok) -- (id);
+\draw[arr] (id) -- (pool);
+\draw[arr] (pool) -- (plus);
+\draw[parr] (pl) -- (plus);
+\draw[arr] (plus) -- (nod);
+\draw[arr] ($(nod.south)+(0,-.38)$) -- (lat.north);
+\draw[arr] (lat) -- (dec);
+\draw[iarr] (ql) -- (dec);
+\draw[arr] (dec) -- (out);
+\end{tikzpicture}}
+\caption{Data flow of the model for one sample with $N$ nodes and $K$ channels. Every channel, including a channel that is constant over the domain, is tokenized at its nodes. The value tokenizer (blue) reads one value at a time and no name. The identity of a channel, its name if known and a random tag, enters after tokenization (orange). The channels of each node are aggregated into one node token, and the reduction from nodes to supernodes takes place in the processor. The decoder returns the value of a channel, identified in the same way, at any query position.}
+\label{fig:overview}
+\end{figure}
+
+% ----------------------------------------------------------------------
+\subsection{Input representation}\label{sec:input}
+
+\paragraph{Coordinates and size} The geometry enters the model through the node coordinates $\bx_i\in\R^3$, $i=1,\dots,N$. No signed distance function and no element connectivity are used, and the mesh is treated as a set of points \cite{qi2017pointnet,alkin2024upt,wu2024transolver}. The coordinates are normalized by the bounding box of the sample,
+\begin{equation}
+  \hat\bx_i=\frac{\bx_i-\bx_0}{L},
+  \label{eq:coord}
+\end{equation}
+where $\bx_0$ is the center of the bounding box and $L$ is half of its longest side, in metres. The normalized coordinates describe the shape of the geometry only, and $L$ is kept as a separate scalar input, which enters the node tokens in Eq.~\eqref{eq:node}. The center $\bx_0$ does not enter the model and is kept only to map the normalized coordinates back.
+
+\paragraph{Channels} A channel $k$ is a set of values at a subset of the nodes, its support $P_k\subseteq\{1,\dots,N\}$,
+\begin{equation}
+  \mathcal{C}_k=\bigl\{(\hat\bx_i,\,y_{ik}) : i\in P_k\bigr\}.
+  \label{eq:channel}
+\end{equation}
+Stored as a matrix, the channels form the nodal value matrix $Y\in\R^{N\times K}$ with the Boolean mask $B\in\{0,1\}^{N\times K}$, where $B_{ik}=1$ if $i\in P_k$. A missing value is not a zero: a known zero value, such as a zero initial displacement, has $B_{ik}=1$ and $y_{ik}=0$. The inputs of an analysis are stored as channels in the same way as its results. A boundary condition is an indicator channel, and a traction applied to an edge is a channel whose support is the nodes of that edge. A material property is a channel as well: the Young's modulus $E$ of a homogeneous material is a channel with the same value at every node, and that of an assembly of two materials is a channel with two values. All channels are treated by one rule, whether their values vary over the domain or not, so that no channel needs to be classified before it enters the model. All values are converted to SI units before they enter the model. In this work, only nodal values are considered; values at integration points, gauges and digital image correlation points are left for future work.
+
+\paragraph{Channel names} The name of a channel is mapped to a canonical vocabulary $\mathcal{V}$ by an alias table, which maps the labels of different solvers, e.g., \texttt{S11}, \texttt{SX} and $\sigma_{xx}$, to one canonical name. Quantities that differ physically keep different canonical names even when solvers label them alike; for instance, the Cauchy stress and the first Piola--Kirchhoff stress are two names. A channel whose label is not in the alias table, or which has no label, receives the name $\unk$. The name is thus $n_k\in\mathcal{V}\cup\{\unk\}$. The alias table is the only place where synonyms are resolved, and adding a quantity requires adding one entry to $\mathcal{V}$.
+
+\paragraph{Channel state and time increment} A nonlinear or transient analysis proceeds in increments, and the model takes the fields of the current state $n$ as input and returns those of the next state $n+1$. Since the displacement of the current state and that of the next state carry the same name, each channel has a state $c_k\in\{\mathrm{cur},\mathrm{next},\mathrm{none}\}$, where $\mathrm{none}$ marks a channel that does not belong to a state, such as a material property. In a quasi-static increment, the size of the increment is not a separate input: it is given by the load channels of the two states, e.g., a traction of $-0.6$~MPa with the state $\mathrm{cur}$ and one of $-0.8$~MPa with the state $\mathrm{next}$. In a transient analysis, the physical time increment $\Delta t$, in seconds, is one scalar input of the sample. A single static analysis is the case without channels of the state $\mathrm{cur}$, and an analysis from a given initial state, such as a residual stress, is the case in which the initial state is the current one. Only the current state is taken as input; earlier states are not.
+
+\paragraph{Channel tags} Each channel also receives a tag $\bt_k\in\R^{64}$ drawn from the standard normal distribution, which forms $T\in\R^{K\times64}$. The tags are drawn again in every forward pass and are not stored. The tag distinguishes channels within one sample that the name does not distinguish: two channels with the name $\unk$, or two channels with the same name and state, such as the stresses of two layers of a shell. Within one pass, the visible and the hidden part of a channel share one tag, so that a hidden part can be requested by the tag of its channel. Random identifiers of this kind are used for the columns of a table in TabPFN \cite{hollmann2025tabpfn} and for the fields of a simulation in PhysICL \cite{casenave2026physicl}.
+
+Table~\ref{tab:samples} shows the two samples used as the running example. Sample A is a static analysis of a plate of $200\times100$~mm with a hole, fixed on its left edge and loaded by a vertical traction $t_y$, a force per unit area in Pa, on the right half of its upper edge, with $N=12{,}000$ nodes, so that $L=0.1$~m. Sample B is a thermo-mechanical analysis with $N=15{,}000$ nodes. For a batch, the arrays are padded to the largest $N$ and $K$ and the padded entries are masked.
+
+\begin{table}[!htbp]
+\centering
+\caption{Channels of the two example samples, with their supports. All channels are tokenized at the nodes of their support.}
+\label{tab:samples}
+\small
+\begin{tabularx}{\textwidth}{@{}l r r Y Y@{}}
+\toprule
+Sample & $N$ & $K$ & Channels in the input (support) & Absent, to be predicted \\
+\midrule
+A & 12,000 & 7 & $u_x$, $u_y$, $u_z$, fixed indicator, $E$, $\nu$ (all nodes); $t_y$ (loaded edge) & --- \\
+B & 15,000 & 8 & $u_x$, $u_y$, $u_z$, fixed indicator, $T$, $\sigma_{xx}$, $E$, $\alpha$ (all nodes) & --- \\
+A, forward & 12,000 & 4 & fixed indicator, $E$, $\nu$ (all nodes); $t_y$ (loaded edge) & $u_x$, $u_y$, $u_z$, $\sigma_{xx}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------
+\subsection{Value tokenizer}\label{sec:tokenizer}
+
+The value tokenizer maps one present entry $y_{ik}$, $B_{ik}=1$, to one token. It reads the value, the scale of its channel and nothing else; it reads no name, no tag and no position. The same weights are applied to every entry of every channel of every sample.
+
+\paragraph{Channel scale} The values of different channels differ by many orders of magnitude, and a stress channel may contain a few extreme values near a singularity. Each channel is described by its root mean square over its support,
+\begin{equation}
+  s_k=\Bigl(\frac{1}{|P_k|}\sum_{i\in P_k}y_{ik}^2\Bigr)^{1/2},
+  \qquad
+  \zeta_k=\begin{cases}1,& s_k=0,\\0,&\text{otherwise,}\end{cases}
+  \label{eq:scale}
+\end{equation}
+where $s_k$ is set to one if the channel is identically zero, which is recorded by the flag $\zeta_k$. A zero initial condition is thus represented as a known zero channel, not as a missing one. The scaled value is compressed by the inverse hyperbolic sine,
+\begin{equation}
+  v_{ik}=\operatorname{asinh}\bigl(y_{ik}/s_k\bigr),
+  \label{eq:asinh}
+\end{equation}
+which is close to $y_{ik}/s_k$ for values of the order of the scale and grows logarithmically beyond it, so that a few extreme values do not dominate the encoding. The symmetric logarithm $\operatorname{sign}(x)\ln(1+|x|)$, used for regression targets in DreamerV3 \cite{hafner2025dreamerv3}, behaves alike for large values; the inverse hyperbolic sine is preferred here because it is smooth at zero, where many entries lie, and is closer to the identity for $|x|\lesssim1$, where most scaled values lie. Unlike the maximum, the root mean square changes little when a single value grows with mesh refinement near a singularity.
+
+\paragraph{Value encoding} The scalar $v_{ik}$ is expanded by periodic functions with learnable frequencies \cite{gorishniy2022embeddings},
+\begin{equation}
+  \varphi(v)=\bigl[\,v,\ \sin(2\pi c_1 v),\ \cos(2\pi c_1 v),\ \dots,\ \sin(2\pi c_8 v),\ \cos(2\pi c_8 v)\,\bigr]\in\R^{17},
+  \label{eq:periodic}
+\end{equation}
+where the frequencies $c_1,\dots,c_8$ are initialized log-uniformly between $1/8$ and $16$ and are trained with the model. The value token is
+\begin{equation}
+  \bz_{ik}=\MLP_v\Bigl(\bigl[\,\varphi(v_{ik}),\ \tfrac{1}{10}\log_{10}s_k,\ \zeta_k\,\bigr]\Bigr)\in\R^{d},
+  \label{eq:valuetoken}
+\end{equation}
+with $d=256$, an input of $17+1+1=19$ entries, and an MLP with one hidden layer and the GELU activation \cite{hendrycks2016gelu}. The logarithm of the scale enters as one real-valued input, in the manner of the scale statistics of Lag-Llama \cite{rasul2023lagllama}, and is divided by ten so that scales between $10^{-10}$ and $10^{10}$ fall within $[-1,1]$. Since the input contains no name and no tag, an entry of a quantity that was never seen in training is tokenized in the same way as any other.
+
+\paragraph{Constant channels} A channel with the same value $y_k$ at every node of its support, such as $E$ in sample A, has $s_k=|y_k|$ and $v_{ik}=\operatorname{asinh}(\pm1)$ at every node, so that its magnitude is carried by the scale term alone. It is tokenized at its nodes like any other channel. No separate treatment of such channels is introduced, since whether a channel is constant depends on the sample: the modulus of a homogeneous plate is constant, that of a bimaterial assembly is not, and both are represented in the same way.
+
+% ----------------------------------------------------------------------
+\subsection{Channel identity and aggregation at the nodes}\label{sec:aggregate}
+
+\paragraph{Identity embedding} The identity of channel $k$ is the sum of a learned name embedding, a learned state embedding and a projection of its tag,
+\begin{equation}
+  \be_k=W_{\mathrm{name}}[n_k]+W_{\mathrm{state}}[c_k]+W_t\,\bt_k\in\R^{d},
+  \label{eq:identity}
+\end{equation}
+where $W_{\mathrm{name}}\in\R^{(|\mathcal{V}|+1)\times d}$ holds one learned row for each canonical name and one for $\unk$, $W_{\mathrm{state}}\in\R^{3\times d}$ holds one row for each state, and $W_t\in\R^{d\times64}$. The identity is added to every token of the channel, $\bz_{ik}+\be_k$. During pretraining, the name of each input channel is replaced by $\unk$ with probability $p_{\mathrm{name}}$, so that the model learns to recognize a channel from its values when the name is missing.
+
+\paragraph{Channel attention} At node $i$, the present channels form the set $\mathcal{K}_i=\{k : B_{ik}=1\}$, whose size varies from node to node. Their tokens first attend to each other in one block of masked multi-head self-attention \cite{vaswani2017attention,lee2019set},
+\begin{equation}
+  \tilde Z_i=\mathrm{SAB}\bigl(\{\bz_{ik}+\be_k\}_{k\in\mathcal{K}_i}\bigr)\in\R^{|\mathcal{K}_i|\times d},
+  \label{eq:sab}
+\end{equation}
+where $\mathrm{SAB}(X)=X'+\MLP(\mathrm{LN}(X'))$ with $X'=X+\MHA(\bar X,\bar X,\bar X)$, $\bar X=\mathrm{LN}(X)$, layer normalization $\mathrm{LN}$, and $n_h=4$ heads. The attention runs within one node only, over at most $K$ tokens, so that the channels of a node, such as the components of a displacement, or a load and the stiffness of the material that carries it, are compared before they are merged.
+
+\paragraph{Pooling} The tokens of node $i$ are then pooled by masked multi-head attention with $R=2$ learned queries $\bq_1,\bq_2\in\R^d$ \cite{lee2019set}, as in the variable aggregation of ClimaX \cite{nguyen2023climax} and its extension to several aggregation queries in VarteX \cite{ueyama2024vartex},
+\begin{equation}
+  \ba_i=W_O\bigl[\,\MHA(\bq_1,\tilde Z_i,\tilde Z_i),\ \MHA(\bq_2,\tilde Z_i,\tilde Z_i)\,\bigr]\in\R^{d},
+  \label{eq:pool}
+\end{equation}
+where each $\MHA$ has $n_h=4$ heads, the softmax runs over $k\in\mathcal{K}_i$ only, and $W_O\in\R^{d\times2d}$. The pooling reduces the $|\mathcal{K}_i|$ tokens of a node to one, so that the cost of the subsequent stages does not grow with the number of channels.
+
+\paragraph{Node tokens} The position of the node, the size of the geometry and the time increment are added,
+\begin{align}
+  \bh_i&=\ba_i+\MLP_p\Bigl(\bigl[\,\gamma(\hat\bx_i),\ \gamma\bigl(\tfrac{1}{3}\log_{10}L\bigr)\,\bigr]\Bigr)+\boldsymbol{\tau},
+  \label{eq:node}\\
+  \boldsymbol{\tau}&=\begin{cases}\MLP_\tau\bigl(\gamma\bigl(\tfrac{1}{9}\log_{10}\Delta t\bigr)\bigr), & \text{transient analysis},\\ \be_{\mathrm{static}}, & \text{otherwise},\end{cases}
+  \label{eq:tau}
+\end{align}
+where $\be_{\mathrm{static}}\in\R^d$ is a learned vector for samples without a physical time, and $\gamma$ is the fixed Fourier feature encoding of neural fields \cite{mildenhall2020nerf,tancik2020fourier},
+\begin{equation}
+  \gamma(v)=\bigl[\,v,\ \sin(2^0\pi v),\ \cos(2^0\pi v),\ \dots,\ \sin(2^{7}\pi v),\ \cos(2^{7}\pi v)\,\bigr]\in\R^{17},
+  \label{eq:fourier}
+\end{equation}
+applied componentwise to vectors, so that the input of $\MLP_p$ has $51+17=68$ entries. The logarithm of $L$ is divided by three so that sizes between $1$~mm and $1$~km fall within $[-1,1]$, the range in which the sine and cosine terms of Eq.~\eqref{eq:fourier} do not repeat; the logarithm of $\Delta t$ is divided by nine for the same reason, which covers time increments between $10^{-9}$ and $10^{9}$~s. A node at which no field channel is present uses a learned vector $\be_\varnothing$ in place of $\ba_i$. The node tokens form $H\in\R^{N\times d}$: every node has one token of size $d$, whatever channels it carries.
+
+\begin{proposition}\label{prop:perm}
+Let the channels of a sample, with their names and tags, be permuted. Then $H$ is unchanged. Likewise, $H$ is unchanged when a channel with an empty support is appended.
+\end{proposition}
+
+\begin{proof}
+The value tokens of Eq.~\eqref{eq:valuetoken} and the identity of Eq.~\eqref{eq:identity} of a channel depend on that channel only, so a permutation of the channels permutes them. The self-attention of Eq.~\eqref{eq:sab} contains no positional encoding over $k$ and is equivariant to a permutation of its tokens, and the pooling of Eq.~\eqref{eq:pool} consists of sums over $k$, which do not depend on the order of their terms. An appended empty channel has $B_{ik}=0$ at every node and is excluded from every softmax.
+\end{proof}
+
+The invariance of Proposition~\ref{prop:perm} is exact. The tokens do depend on the drawn tags, and their insensitivity to a new draw has to be learned, which is the purpose of drawing the tags again in every pass.
+
+% ----------------------------------------------------------------------
+\subsection{Processor and decoder}\label{sec:decoder}
+
+\paragraph{Supernodes} The processor first reduces the $N$ node tokens to $N_s=2{,}048$ supernode tokens, as in UPT \cite{alkin2024upt}. The supernodes are a subset $S\subset\{1,\dots,N\}$ selected by farthest point sampling (FPS) \cite{qi2017pointnetpp} on $\hat X$, which covers the geometry evenly also when the mesh is refined locally; if $N<N_s$, all nodes are supernodes and the remaining entries are masked. Each node $i$ is assigned to its three nearest supernodes $\mathcal{N}_3(i)$, and each supernode averages the messages of the nodes assigned to it,
+\begin{equation}
+  \bu_s=\frac{1}{|\mathcal{A}(s)|}\sum_{i\in\mathcal{A}(s)}\MLP_n\Bigl(\bigl[\,\bh_i,\ \gamma(\hat\bx_i-\hat\bx_s)\,\bigr]\Bigr)\in\R^{d},
+  \label{eq:supernode}
+\end{equation}
+where $\mathcal{A}(s)=\{\,i : s\in\mathcal{N}_3(i)\,\}$ and the input of $\MLP_n$ has $256+51=307$ entries. A supernode receives $3N/N_s\approx18$ nodes on average for sample A. Since the node tokens already contain all channels, the supernodes are selected once per sample and do not depend on the channels. The input of the latent transformer is the sequence of supernode tokens,
+\begin{equation}
+  U=\bigl[\,\bu_1,\dots,\bu_{N_s}\,\bigr]\in\R^{N_s\times d}.
+  \label{eq:sequence}
+\end{equation}
+
+\paragraph{Latent transformer} The sequence $U$ is compressed into $M=256$ latent tokens $Z\in\R^{M\times d}$ by cross-attention from learned latent queries, and the latent tokens are refined by self-attention blocks, as in the Perceiver \cite{jaegle2021perceiver} and UPT \cite{alkin2024upt}. The size of $Z$ is fixed and does not depend on $N$, $K$ or the mesh.
+
+\paragraph{Decoder} The decoder returns the value of a channel at a query position. A query consists of a position $\hat\bx$ and an identity $\be_k$ of Eq.~\eqref{eq:identity}, i.e., a name and a state,
+\begin{align}
+  \hat v_k(\hat\bx)&=\MLP_o\Bigl(\mathrm{CrossAttn}\bigl(\MLP_q([\gamma(\hat\bx),\be_k]),\,Z\bigr)\Bigr),\nonumber\\
+  \log_{10}\hat s_k&=\MLP_\sigma\bigl([\bar Z,\be_k]\bigr),
+  \qquad \hat y_k(\hat\bx)=\hat s_k\sinh\hat v_k(\hat\bx),
+  \label{eq:decoder}
+\end{align}
+where $\bar Z$ is the mean of the latent tokens. The decoder predicts the compressed value of Eq.~\eqref{eq:asinh} and the scale separately, since the scale of a channel that is absent from the input is not known; for a channel in the input, $s_k$ of Eq.~\eqref{eq:scale} is used. Since a query is a point, the decoder evaluates a channel at any position, including positions that are not nodes \cite{alkin2024upt,lingsch2026ariadne}.
+
+\paragraph{What can be queried} The identity in a query determines which requests are well posed. A channel that is present in the input is queried by its tag, at its hidden nodes or anywhere else; this needs no name. A channel that is absent from the input has no tag that the encoder has seen and is queried by its name, which needs the name to be in $\mathcal{V}$ and seen in training. Table~\ref{tab:query} summarizes the cases.
+
+\begin{table}[!htbp]
+\centering
+\caption{Requests to the decoder and the information that identifies the requested channel.}
+\label{tab:query}
+\small
+\begin{tabularx}{\textwidth}{@{}Y Y Y@{}}
+\toprule
+Request & Identified by & Condition \\
+\midrule
+Reconstruct a channel at its hidden nodes & tag (and name, if known) & none; holds for quantities not seen in training \\
+Predict an absent channel (forward analysis) & name & name in $\mathcal{V}$ and seen in training \\
+Predict the next state from the current one (increment) & name and state $\mathrm{next}$ & as above; internal variables of history-dependent materials given as channels of the current state \\
+Distinguish channels with equal values, e.g., zero initial conditions & name, or tag within one pass & name needed if the channel is to be predicted \\
+Predict a quantity not seen in training & --- & not possible without solved examples; fine-tuning or in-context learning \cite{casenave2026physicl} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------
+\subsection{Pretraining objective}\label{sec:training}
+
+The model is pretrained by masked reconstruction on samples whose channels are partly hidden. For each sample, a random subset of the channels with known names is hidden entirely, and a random subset of the nodes of the remaining channels is hidden. The names of the visible channels are replaced by $\unk$ with probability $p_{\mathrm{name}}$. The decoder is queried at the hidden entries, by name for the hidden channels and by tag for the hidden nodes, and the loss is
+\begin{equation}
+  \mathcal{L}=\frac{1}{|\mathcal{Q}|}\sum_{(\hat\bx,k)\in\mathcal{Q}}\bigl(\hat v_k(\hat\bx)-v_k(\hat\bx)\bigr)^2+\lambda_s\frac{1}{|\mathcal{K}_h|}\sum_{k\in\mathcal{K}_h}\bigl(\log_{10}\hat s_k-\log_{10}s_k\bigr)^2,
+  \label{eq:loss}
+\end{equation}
+where $\mathcal{Q}$ is the set of queried entries, $v_k$ is the target compressed by Eq.~\eqref{eq:asinh} with the scale $s_k$ of the complete channel, $\mathcal{K}_h$ is the set of hidden channels, and $\lambda_s$ is a weight. Hiding whole channels trains the forward prediction of named quantities, hiding nodes trains the reconstruction by tag, and dropping names trains the recognition of channels from their values. A forward analysis, such as the last row of Table~\ref{tab:samples}, is the special case in which all response channels are hidden.
+% TODO: hiding ratios, p_name and lambda_s are not fixed yet.
+
+Algorithm~\ref{alg:encoder} summarizes the encoder, and Table~\ref{tab:shapes} lists the size of every array for sample A.
+
+\begin{algorithm}[h]
+\caption{Encoder for one sample.}
+\label{alg:encoder}
+\begin{algorithmic}[1]
+\Require Normalized coordinates $\hat X$; size $L$; channels $\mathcal{C}_k$, $k=1,\dots,K$; names $n_k\in\mathcal{V}\cup\{\unk\}$
+\Ensure Latent tokens $Z\in\R^{M\times d}$
+\State Draw $\bt_k\sim\mathcal{N}(0,I_{64})$; $\be_k=W_{\mathrm{name}}[n_k]+W_{\mathrm{state}}[c_k]+W_t\bt_k$ \Comment{Eq.~\eqref{eq:identity}}
+\For{each channel $k$}
+    \State $s_k$, $\zeta_k$; value tokens $\bz_{ik}$, $i\in P_k$ \Comment{Eqs.~\eqref{eq:scale}--\eqref{eq:valuetoken}}
+\EndFor
+\For{each node $i$}
+    \State $\tilde Z_i=\mathrm{SAB}(\{\bz_{ik}+\be_k\}_{k\in\mathcal{K}_i})$ \Comment{Eq.~\eqref{eq:sab}}
+    \State $\ba_i=$ pooling of $\tilde Z_i$ with 2 queries \Comment{Eq.~\eqref{eq:pool}}
+    \State $\bh_i=\ba_i+\MLP_p([\gamma(\hat\bx_i),\gamma(\frac{1}{3}\log_{10}L)])+\boldsymbol{\tau}$ \Comment{Eq.~\eqref{eq:node}}
+\EndFor
+\State FPS supernodes; supernode tokens $\bu_s$ \Comment{Eq.~\eqref{eq:supernode}}
+\State $U=[\bu_1,\dots,\bu_{N_s}]$; $Z=$ Perceiver$(U)$ \Comment{Eq.~\eqref{eq:sequence}}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[!htbp]
+\centering
+\caption{Size of the arrays for sample A ($N=12{,}000$, $K=7$, $N_s=2{,}048$, $d=256$, $M=256$).}
+\label{tab:shapes}
+\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+Step & Array & Size \\
+\midrule
+Inputs & $\hat X$; $L$; $Y$, $B$ & $12{,}000\times3$; $1$; $12{,}000\times7$ \\
+Value encoding, Eq.~\eqref{eq:valuetoken} & input of $\MLP_v$ & at most $12{,}000\times7\times19$ \\
+Value tokens, Eq.~\eqref{eq:valuetoken} & $\bz_{ik}$ & at most $12{,}000\times7\times256$ \\
+Identities, Eq.~\eqref{eq:identity} & $\be_k$ & $7\times256$ \\
+Channel attention, Eq.~\eqref{eq:sab} & $\tilde Z_i$ & at most $12{,}000\times7\times256$ \\
+Pooling, Eq.~\eqref{eq:pool} & 2 pooled vectors; $\ba_i$ & $12{,}000\times2\times256$; $12{,}000\times256$ \\
+Node tokens, Eq.~\eqref{eq:node} & $H$ & $12{,}000\times256$ \\
+Supernodes & positions $\hat\bx_s$ & $2{,}048\times3$ \\
+Messages, Eq.~\eqref{eq:supernode} & input of $\MLP_n$ & $36{,}000\times307$ \\
+Supernode tokens, Eq.~\eqref{eq:supernode} & $\bu_s$ & $2{,}048\times256$ \\
+Processor input, Eq.~\eqref{eq:sequence} & $U$ & $2{,}048\times256$ \\
+Latent tokens & $Z$ & $256\times256$ \\
+Decoder, Eq.~\eqref{eq:decoder} & $Q$ queries & $Q\times1$ values, one scale per channel \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The value tokens are the largest arrays of the encoder. For sample A they hold $12{,}000\times7$ tokens, $2.2\times10^{7}$ entries, which is $K=7$ times the size of the node tokens $H$; the $t_y$ channel contributes only the tokens of its loaded edge. A sample with many channels on a large mesh may require the nodes to be processed in chunks, which is possible since Eqs.~\eqref{eq:valuetoken}--\eqref{eq:node} act on each node separately.
+
+\paragraph{Remarks} Several choices remain open. First, every scalar component is a channel of its own; the channel attention of Eq.~\eqref{eq:sab} compares the components of a vector or tensor at each node, but grouping them into one channel, as in the separate treatment of scalar and vector fields in MORPH \cite{rautela2025morph}, is an alternative. Second, the two pooling queries of Eq.~\eqref{eq:pool} compress all channels of a node into one vector, which may be insufficient for samples with many channels. Third, a channel with a very small support, such as a point load at one node, is diluted by the averaging of Eq.~\eqref{eq:supernode}; an attention-weighted average in place of the mean is an alternative. Fourth, a constant channel such as $E$ repeats one value at every node, which costs $N$ tokens for one number; this cost is accepted so that all channels follow one rule. Fifth, without connectivity, the nearest supernodes of a node may lie across a thin gap or on another part; a part indicator, entered as a channel, mitigates this, and a geometric criterion such as the surface normal is an alternative. Sixth, the supernodes may be sampled at random, as in UPT, instead of by FPS, and the decoder may attend to the supernode tokens near the query in addition to $Z$ for local detail; both choices are left to a comparison of trained models. Seventh, the state of a channel distinguishes the current and the next state only; earlier states are not taken as input, so that history enters only through the channels of the current state, and a history-dependent material requires its internal variables among them. Repeated application over many increments accumulates error, as for any model that is fed its own predictions. Eighth, the name of a channel does not contain the layer of a shell; two such channels in one sample are distinguished by their tags, but cannot be requested when absent.
+
+% NOTE: No model has been trained yet.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

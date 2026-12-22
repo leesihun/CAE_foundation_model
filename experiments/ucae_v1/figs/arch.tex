@@ -1,0 +1,321 @@
+% Network building blocks and the full encoder-decoder, for the deck (Korean) and the paper (English).
+%   xelatex -jobname=arch_1_ko "\def\FIG{1}\input{arch.tex}"            MLP
+%   xelatex -jobname=arch_1_en "\def\EN{1}\def\FIG{1}\input{arch.tex}"
+%   FIG 1 MLP, 2 attention, 3 transformer blocks, 4 full network, 5 one training step
+\documentclass[border=4pt]{standalone}
+\usepackage{fontspec}
+\usepackage{kotex}
+\ifdefined\EN \setmainfont{Arial}\else \setmainfont{Malgun Gothic}\fi
+\setmainhangulfont{Malgun Gothic}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta,patterns,decorations.pathreplacing,fit,backgrounds,shapes.geometric}
+\graphicspath{{assets/}}
+\input{assets/ed_vals.tex}
+\providecommand{\FIG}{1}
+\newcommand{\T}[2]{\ifdefined\EN#2\else#1\fi}
+
+\definecolor{ink}{HTML}{1E2A36}
+\definecolor{muted}{HTML}{56656F}
+\definecolor{line}{HTML}{C9D3DC}
+\definecolor{bg}{HTML}{F2F4F7}
+\definecolor{enc}{HTML}{71488A}
+\definecolor{pro}{HTML}{24578F}
+\definecolor{dec}{HTML}{00756B}
+\definecolor{hid}{HTML}{C0560F}
+
+\tikzset{
+  arr/.style={-{Stealth[length=6pt]},line width=1.1pt,color=ink},
+  thin/.style={line width=0.35pt,color=line},
+  lab/.style={font=\small,text=ink,align=center},
+  capt/.style={font=\footnotesize,text=muted,align=center},
+  blk/.style={draw=#1,fill=#1!8,rounded corners=4pt,line width=1.1pt,align=center,text=ink,inner sep=5pt,font=\small},
+  sz/.style={font=\footnotesize,text=pro,align=center},
+  pc/.style={font=\scriptsize,text=muted,align=left},
+  neu/.style={circle,draw=#1,fill=#1!12,line width=0.8pt,minimum size=0.42cm,inner sep=0pt},
+  plus/.style={circle,draw=ink,fill=white,line width=0.9pt,minimum size=0.45cm,inner sep=0pt,font=\small},
+  mat/.style={draw=#1,fill=#1!10,line width=0.9pt},
+}
+\newcommand{\badge}[2]{\tikz[baseline=(b.base)]\node[circle,fill=#2,text=white,inner sep=0pt,minimum size=13pt,font=\bfseries\small](b){#1};}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\ifcase\FIG\or
+% =========================================================================================== 1: MLP
+\node[anchor=north west,font=\large\bfseries,text=ink] at (0,1.5) {\T{MLP: 각 토큰에 같은 두 층 신경망을 따로 적용}{MLP: the same two-layer network applied to each token separately}};
+% neurons
+\foreach \i in {0,...,4} \node[neu=pro] (a\i) at (1.2,{-1.4-\i*0.75}) {};
+\node[font=\small,text=muted] at (1.2,-5.05) {$\vdots$};
+\node[neu=pro] (a5) at (1.2,-5.7) {};
+\foreach \i in {0,...,5} \node[neu=enc] (b\i) at (5.0,{-1.1-\i*0.75}) {};
+\node[font=\small,text=muted] at (5.0,-5.6) {$\vdots$};
+\node[neu=enc] (b6) at (5.0,-6.15) {};
+\foreach \i in {0,...,4} \node[neu=dec] (c\i) at (8.8,{-1.4-\i*0.75}) {};
+\node[font=\small,text=muted] at (8.8,-5.05) {$\vdots$};
+\node[neu=dec] (c5) at (8.8,-5.7) {};
+\begin{scope}[on background layer]
+\foreach \i in {0,...,5} \foreach \j in {0,...,6} \draw[thin] (a\i) -- (b\j);
+\foreach \i in {0,...,6} \foreach \j in {0,...,5} \draw[thin] (b\i) -- (c\j);
+\end{scope}
+\node[lab,anchor=south] at (1.2,-0.85) {\textbf{\T{입력}{input}} $\bm x$\\ $d_{\text{in}}$ \T{개}{entries}};
+\node[lab,anchor=south] at (5.0,-0.55) {\textbf{\T{은닉}{hidden}}\\ 128};
+\node[lab,anchor=south] at (8.8,-0.85) {\textbf{\T{출력}{output}}\\ $d_{\text{out}}$};
+\node[blk=pro,font=\footnotesize] at (3.1,-6.95) {Linear\\ $W_1\bm x+\bm b_1$};
+\node[blk=enc,font=\footnotesize] at (5.0,-7.05) {GELU};
+\node[blk=dec,font=\footnotesize] at (6.9,-6.95) {Linear\\ $W_2(\cdot)+\bm b_2$};
+\node[draw=ink,fill=bg,rounded corners=4pt,inner sep=6pt,font=\normalsize] at (5.0,-8.35) {$\mathrm{MLP}(\bm x)=W_2\,\mathrm{GELU}(W_1\bm x+\bm b_1)+\bm b_2$};
+% GELU plot
+\begin{scope}[shift={(11.2,-3.6)},x=0.55cm,y=0.55cm]
+  \draw[line,-{Stealth[length=4pt]}] (-3.2,0) -- (3.4,0) node[right,font=\scriptsize,text=muted] {$z$};
+  \draw[line,-{Stealth[length=4pt]}] (0,-1.2) -- (0,3.4);
+  \draw[muted,dashed,line width=0.7pt] (-3,0) -- (0,0) -- (3,3);
+  \draw[enc,line width=1.4pt,domain=-3:3,samples=60,smooth] plot (\x,{0.5*\x*(1+tanh(0.79788*(\x+0.044715*\x*\x*\x)))});
+  \node[font=\scriptsize,text=enc,anchor=west] at (0.3,3.3) {GELU$(z)=z\,\Phi(z)$};
+  \node[font=\scriptsize,text=muted,anchor=west] at (1.2,0.75) {ReLU};
+  \node[capt,anchor=north,text width=4.2cm] at (0,-1.5) {\T{음수를 부드럽게 줄이는 비선형 함수. 이게 없으면 두 Linear는 하나의 Linear와 같음}{smooth nonlinearity; without it, two linear layers collapse into one}};
+\end{scope}
+% table of the MLPs in the model
+\node[anchor=north west,font=\normalsize\bfseries,text=ink] at (14.6,-0.6) {\T{모델 안의 MLP (d = 128)}{MLPs in the model (d = 128)}};
+\node[anchor=north west,font=\small] at (14.6,-1.25) {%
+\renewcommand{\arraystretch}{1.35}%
+\begin{tabular}{@{}l l l r@{}}
+\toprule
+ & \T{크기}{sizes} & \T{입력}{input} & \T{파라미터}{params} \\
+\midrule
+$\mathrm{MLP}_v$ & $19\to128\to128$ & \T{값 특징 (토큰마다)}{value features, per entry} & 19{,}072 \\
+$\mathrm{MLP}_p$ & $68\to128\to128$ & $\gamma(\hat{\bm x}_i)$, $\gamma(\log_{10}L/3)$ & 25{,}344 \\
+FFN \T{(블록 안)}{(in a block)} & $128\to512\to128$ & \T{attention 출력}{attention output} & 131{,}712 \\
+$\mathrm{MLP}_q$ & $179\to128\to128$ & $\gamma(\hat{\bm x}_q)$, $\bm e_k$ & 39{,}552 \\
+$\mathrm{MLP}_o$ & $128\to128\to1$ & \T{query 토큰 (LN 포함)}{query token (incl.\ LN)} & 16{,}897 \\
+$\mathrm{MLP}_s$ & $256\to128\to1$ & $[\overline{\bm h}\,\Vert\,\bm e_k]$ & 33{,}025 \\
+\bottomrule
+\end{tabular}};
+\node[anchor=north west,text width=12.3cm,align=left,font=\small,text=ink,draw=line,rounded corners=4pt,inner sep=7pt] at (14.6,-5.7) {%
+  \textbf{\T{배열 크기}{Array sizes}}: \T{MLP는 마지막 축에만 작용합니다. 예: 값 토큰화}{an MLP acts on the last axis only. Example, value tokenizer}\\[3pt]
+  {\color{pro}$N\times K\times19\ \xrightarrow{\ \mathrm{MLP}_v\ }\ N\times K\times128$}\\[3pt]
+  {\footnotesize\color{muted}\T{$N\times K$개의 값이 모두 같은 가중치를 쓰고, 서로 섞이지 않습니다. 섞는 일은 attention이 합니다.}{All $N\times K$ entries share the weights and do not interact; mixing is done by attention.}}};
+
+\or
+% =========================================================================================== 2: attention
+\node[anchor=north west,font=\large\bfseries,text=ink] at (0,0.6) {\T{Attention: query마다 key와의 유사도로 value를 가중 평균}{Attention: each query takes a weighted mean of the values, weighted by its similarity to the keys}};
+% X and Y
+\draw[mat=dec] (0,-1.6) rectangle (1.6,-3.2); \node[lab] at (0.8,-2.4) {$X$};
+\node[sz,anchor=north] at (0.8,-3.25) {$L_q\times128$};
+\node[capt,anchor=south] at (0.8,-1.55) {\T{query 쪽 토큰}{query tokens}};
+\draw[mat=enc] (0,-4.4) rectangle (1.6,-7.2); \node[lab] at (0.8,-5.8) {$Y$};
+\node[sz,anchor=north] at (0.8,-7.25) {$L_k\times128$};
+\node[capt,anchor=south] at (0.8,-4.35) {\T{key/value 쪽 토큰}{key/value tokens}};
+% projections
+\draw[arr] (1.7,-2.4) -- (3.0,-2.4) node[midway,above,font=\scriptsize] {$W_Q$};
+\draw[arr] (1.7,-5.0) -- (3.0,-5.0) node[midway,above,font=\scriptsize] {$W_K$};
+\draw[arr] (1.7,-6.6) -- (3.0,-6.6) node[midway,above,font=\scriptsize] {$W_V$};
+\draw[mat=dec] (3.1,-1.6) rectangle (3.6,-3.2); \node[lab] at (3.35,-2.4) {$Q$};
+\draw[mat=enc] (3.1,-4.4) rectangle (3.6,-5.6); \node[lab] at (3.35,-5.0) {$K$};
+\draw[mat=enc] (3.1,-6.0) rectangle (3.6,-7.2); \node[lab] at (3.35,-6.6) {$V$};
+\node[sz,anchor=west] at (3.65,-1.75) {$L_q\times32$};
+\node[sz,anchor=west] at (3.65,-4.55) {$L_k\times32$};
+\node[sz,anchor=west] at (3.65,-7.05) {$L_k\times32$};
+% scores
+\draw[arr] (3.7,-2.4) -- (5.2,-2.4);
+\draw[arr] (3.7,-5.0) -- (4.95,-5.0) -- (4.95,-3.2) -- (5.2,-2.95);
+\node[lab,anchor=south] at (6.55,-1.0) {\T{점수}{scores} $S=QK^{\!\top}\!/\sqrt{32}$};
+\foreach \r in {0,...,3} \foreach \c in {0,...,5} {
+  \pgfmathsetmacro{\v}{mod(17*\r+29*\c+7,60)+15}
+  \fill[hid!\v] ({5.3+\c*0.45},{-1.3-\r*0.45}) rectangle ++(0.43,-0.43);}
+\foreach \r in {0,...,3} \fill[pattern=north east lines,pattern color=muted] ({5.3+4*0.45},{-1.3-\r*0.45}) rectangle ++(0.43,-0.43);
+\draw[ink,line width=0.6pt] (5.3,-1.3) rectangle ++(2.7,-1.8);
+\node[sz,anchor=north] at (6.65,-3.15) {$L_q\times L_k$};
+\node[capt,anchor=north,text width=4.2cm] at (6.65,-3.55) {\T{빗금 열 = missing value ($B=0$): $-\infty$로 가림}{hatched column: a missing entry ($B=0$), set to $-\infty$}};
+% softmax
+\draw[arr] (8.1,-2.2) -- (9.2,-2.2) node[midway,above,font=\scriptsize] {softmax};
+\foreach \r in {0,...,3} \foreach \c in {0,...,5} {
+  \pgfmathsetmacro{\v}{\c==4 ? 0 : (mod(31*\r+13*\c+3,5)==0 ? 85 : mod(11*\r+7*\c,25)+6)}
+  \fill[hid!\v] ({9.3+\c*0.45},{-1.3-\r*0.45}) rectangle ++(0.43,-0.43);}
+\draw[ink,line width=0.6pt] (9.3,-1.3) rectangle ++(2.7,-1.8);
+\node[lab,anchor=south] at (10.65,-1.0) {\T{가중치}{weights} $A$};
+\node[capt,anchor=north,text width=3.8cm] at (10.65,-3.15) {\T{행마다 합 1}{each row sums to 1}};
+% output
+\draw[arr] (12.1,-2.2) -- (13.2,-2.2) node[midway,above,font=\scriptsize] {$\times V$};
+\draw[mat=dec] (13.3,-1.6) rectangle (13.8,-3.2); \node[lab] at (13.55,-2.4) {$O$};
+\node[sz,anchor=west] at (13.85,-2.4) {$L_q\times32$};
+\draw[-{Stealth[length=5pt]},line width=0.9pt,muted] (3.6,-6.6) -- (12.6,-6.6) -- (12.6,-2.9) -- (13.2,-2.9);
+% multi-head
+\node[blk=pro,anchor=north west,text width=6.8cm,align=left] at (15.3,-1.2) {%
+  \textbf{\T{Multi-head (4개)}{Multi-head (4 heads)}}\\[3pt]
+  {\footnotesize\T{128을 32씩 4개로 나눠 위 계산을 4번 따로 합니다. head마다 다른 관계를 봅니다.}{128 is split into 4 heads of 32; each head repeats the computation and can attend to a different relation.}}\\[3pt]
+  {\color{pro}$[O_1\,\Vert\,O_2\,\Vert\,O_3\,\Vert\,O_4]\,W_O$: \ $L_q\times128$}\\[3pt]
+  {\footnotesize\color{muted}\T{파라미터}{params} $W_Q,W_K,W_V,W_O$: 66{,}048}};
+\node[draw=ink,fill=bg,rounded corners=4pt,inner sep=6pt,font=\normalsize,anchor=north west] at (15.3,-4.75) {$\mathrm{Attn}(Q,K,V)=\mathrm{softmax}\!\Big(\dfrac{QK^{\!\top}}{\sqrt{d_h}}+M\Big)V$};
+\node[capt,anchor=north west,text width=6.8cm,align=left] at (15.3,-6.25) {$M_{jk}=-\infty$ \T{이면 무시}{masks an entry}. $d_h=32$.};
+% uses in the model
+\draw[line,line width=0.8pt] (0,-8.1) -- (23.5,-8.1);
+\node[anchor=north west,font=\normalsize\bfseries,text=ink] at (0,-8.3) {\T{모델 안에서 쓰는 세 가지}{Three uses in the model}};
+\node[anchor=north west,font=\footnotesize] at (0,-9.0) {%
+\renewcommand{\arraystretch}{1.45}%
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+ & $X$ (query) & $Y$ (key, value) & \T{범위}{scope} \\
+\midrule
+\T{채널 self-attention (인코더)}{channel self-attention (encoder)} & \T{node의 채널 토큰}{channel tokens of a node}, $K{+}1$ & $=X$ & \T{node 하나 안}{within one node} \\
+\T{pooling (인코더)}{pooling (encoder)} & \T{학습된 query}{learned queries}, 2 & \T{node의 채널 토큰}{channel tokens of a node}, $K{+}1$ & \T{node 하나 안}{within one node} \\
+\T{cross-attention (디코더)}{cross-attention (decoder)} & query, $Q$ & \T{node token}{node tokens} $\bm H$, $N$ & \T{표본 전체}{whole sample} \\
+\bottomrule
+\end{tabular}};
+\node[anchor=north west] at (15.9,-8.3) {\includegraphics[width=7.6cm]{att_channels.png}};
+\node[capt,anchor=north west,text width=7.6cm,align=left] at (15.9,-10.75) {\T{실제 예: ex10 표본 node \EDnode의 채널 self-attention 가중치 $A$ ($7\times7$, head 4개). 행 = query 채널, 열 = key 채널}{Example: channel self-attention weights $A$ at node \EDnode\ of the ex10 sample ($7\times7$, 4 heads); rows: query channel, columns: key channel}};
+
+\or
+% =========================================================================================== 3: blocks
+\node[anchor=north west,font=\large\bfseries,text=ink] at (0,0.6) {\T{Transformer 블록: attention + FFN, 각각 잔차 연결 (pre-LN)}{Transformer blocks: attention and FFN, each with a residual connection (pre-LN)}};
+% generic column macro: \col{x}{title}{color}{attn label}{in label}{out label}
+\newcommand{\col}[7]{%
+  \begin{scope}[shift={(#1,0)}]
+  \node[lab,font=\normalsize\bfseries,text=#3,anchor=south] at (2.0,-1.05) {#2};
+  \node[draw=ink,fill=white,rounded corners=3pt,inner sep=4pt,font=\small] (in) at (2.0,-1.6) {#5};
+  \node[blk=muted,minimum width=2.6cm] (ln1) at (2.0,-2.75) {LayerNorm};
+  \node[blk=#3,minimum width=3.4cm,minimum height=0.95cm] (att) at (2.0,-4.05) {#4};
+  \node[plus] (p1) at (2.0,-5.25) {$+$};
+  \node[blk=muted,minimum width=2.6cm] (ln2) at (2.0,-6.3) {LayerNorm};
+  \node[blk=#3,minimum width=3.4cm,minimum height=0.95cm] (ff) at (2.0,-7.55) {FFN\\ {\footnotesize $128\to512\to128$, GELU}};
+  \node[plus] (p2) at (2.0,-8.75) {$+$};
+  \node[draw=ink,fill=white,rounded corners=3pt,inner sep=4pt,font=\small] (out) at (2.0,-9.75) {#6};
+  \draw[arr] (in) -- (ln1); \draw[arr] (ln1) -- (att); \draw[arr] (att) -- (p1); \draw[arr] (p1) -- (ln2);
+  \draw[arr] (ln2) -- (ff); \draw[arr] (ff) -- (p2); \draw[arr] (p2) -- (out);
+  \draw[arr,color=muted] ($(in.south)+(0,-0.15)$) -- ++(-1.95,0) |- (p1.west);
+  \draw[arr,color=muted] ($(p1.south)+(0,-0.2)$) -- ++(-1.95,0) |- (p2.west);
+  \node[pc,anchor=north west,text width=4.0cm] at (0,-10.35) {#7};
+  \end{scope}}
+\col{0}{\T{(a) 채널 self-attention}{(a) channel self-attention}}{enc}{\T{Multi-head self-attn}{multi-head self-attn}\\ {\footnotesize Q, K, V \T{= 같은 토큰}{= same tokens}}\\ {\footnotesize \T{마스크}{mask} $[1,B_{i\cdot}]$}}{$Z_i$: $(K{+}1)\times128$}{$(K{+}1)\times128$}{\T{인코더, node마다, 1 블록}{encoder, per node, 1 block}\\ \T{파라미터}{params} 198{,}528}
+% (b) pooling, no FFN
+\begin{scope}[shift={(5.6,0)}]
+  \node[lab,font=\normalsize\bfseries,text=enc,anchor=south] at (2.0,-1.05) {\T{(b) attention pooling}{(b) attention pooling}};
+  \node[draw=ink,fill=white,rounded corners=3pt,inner sep=4pt,font=\small] (zin) at (3.05,-1.6) {$(K{+}1)\times128$};
+  \node[draw=hid,fill=hid!10,rounded corners=3pt,inner sep=4pt,font=\small] (qin) at (1.05,-1.6) {$\bm q_1,\bm q_2$};
+  \node[capt,anchor=east,text width=1.6cm,align=right] at (0.95,-2.75) {\T{학습된 query}{learned queries}};
+  \node[blk=muted,minimum width=1.8cm] (lnp) at (3.05,-2.75) {LayerNorm};
+  \node[blk=enc,minimum width=3.4cm,minimum height=0.95cm] (pa) at (2.0,-4.05) {\T{Multi-head attention}{multi-head attention}\\ {\footnotesize Q: $\bm q_{1,2}$;\ K, V: \T{토큰}{tokens}}};
+  \draw[arr] (zin) -- (lnp); \draw[arr] (lnp) -- (3.05,-3.55); \draw[arr] (qin) -- (1.05,-3.55);
+  \node[draw=ink,fill=white,rounded corners=3pt,inner sep=4pt,font=\small] (po) at (2.0,-5.35) {$2\times128$};
+  \node[blk=enc,minimum width=3.4cm] (wo) at (2.0,-6.6) {\T{이어붙이기}{concatenate} $\to256$\\ $W_o$: $256\to128$};
+  \node[draw=ink,fill=white,rounded corners=3pt,inner sep=4pt,font=\small] (ai) at (2.0,-7.85) {$\bm a_i$: $1\times128$};
+  \draw[arr] (pa) -- (po); \draw[arr] (po) -- (wo); \draw[arr] (wo) -- (ai);
+  \node[capt,anchor=north,text width=3.9cm] at (2.0,-8.45) {\T{FFN·잔차 없음. 채널 수 $K$와 무관하게 크기가 고정됨}{no FFN, no residual; the size no longer depends on $K$}};
+  \node[pc,anchor=north west,text width=4.0cm] at (0,-10.35) {\T{인코더, node마다}{encoder, per node}\\ \T{파라미터}{params} 99{,}456};
+\end{scope}
+\col{11.2}{\T{(c) cross-attention}{(c) cross-attention}}{dec}{\T{Multi-head cross-attn}{multi-head cross-attention}\\ {\footnotesize Q: query; K, V: $\mathrm{LN}(\bm H)$}}{\T{query 토큰}{query tokens} $Q\times128$}{$Q\times128$}{\T{디코더, query마다, 2 블록}{decoder, per query, 2 blocks}\\ \T{파라미터}{params} $2\times198{,}528$}
+\node[draw=enc,fill=enc!8,rounded corners=3pt,inner sep=4pt,font=\small] (Hn) at (18.2,-2.75) {$\bm H$: $N\times128$};
+\draw[arr,color=enc] (Hn.south) |- (15.0,-4.05);
+\node[capt,anchor=north west,text width=2.6cm,align=left] at (18.45,-3.25) {\T{인코더 출력. 모든 query가 같은 $\bm H$를 읽음}{encoder output, read by every query}};
+% explanation box
+\node[anchor=north west,text width=6.1cm,align=left,font=\small,text=ink,draw=line,rounded corners=4pt,inner sep=7pt] at (21.3,-1.2) {%
+  \textbf{\T{블록 한 개}{One block}}\\[3pt]
+  $\bm x\leftarrow\bm x+\mathrm{MHA}(\mathrm{LN}(\bm x),\ \mathrm{LN}(\bm y))$\\
+  $\bm x\leftarrow\bm x+\mathrm{FFN}(\mathrm{LN}(\bm x))$\\[4pt]
+  {\footnotesize self-attention: $\bm y=\bm x$\\ cross-attention: $\bm y$ = \T{다른 집합}{another set}}\\[6pt]
+  \textbf{\T{왜 이렇게}{Why}}\\[2pt]
+  {\footnotesize \T{attention: 토큰끼리 정보를 주고받음}{attention: tokens exchange information}\\
+  \T{FFN: 토큰 하나 안에서 비선형 변환}{FFN: nonlinear map within each token}\\
+  \T{잔차($+$): 입력을 보존, 깊어져도 학습 안정}{residual ($+$): keeps the input, stable training}\\
+  \T{LayerNorm: 토큰마다 정규화 (scale·bias는 학습)}{LayerNorm: normalizes each token (learned gain, bias)}}};
+\node[anchor=north west,text width=6.1cm,align=left,font=\small,text=ink,draw=line,rounded corners=4pt,inner sep=7pt] at (21.3,-6.65) {%
+  \textbf{\T{이 모델에서}{In this model}}\\[3pt]
+  {\footnotesize \T{인코더: (a) 1개 + (b) 1개, node끼리 섞지 않음}{encoder: (a) once and (b) once; nodes never mix}\\
+  \T{디코더: (c) 2개, query끼리 섞지 않음}{decoder: (c) twice; queries never mix}\\
+  \T{node끼리 정보를 주고받는 곳은 (c)뿐}{only (c) connects different nodes}}};
+
+\or
+% =========================================================================================== 4: full network
+\node[anchor=north west,font=\large\bfseries,text=ink] at (0,0.7) {\T{네트워크 전체: 인코더(node마다)와 디코더(query마다)}{The network: encoder (per node) and decoder (per query)}};
+% ---------------- encoder column (x = 0 .. 9)
+\node[blk=enc,fill=enc!4,minimum width=8.9cm,minimum height=14.6cm,anchor=north west,line width=0.8pt,dashed] (EB) at (0,-0.55) {};
+\node[font=\normalsize\bfseries,text=enc,anchor=north west] at (0.2,-0.65) {\T{인코더}{Encoder}};
+\node[capt,anchor=north east] at (8.75,-0.7) {\T{node $i$마다 같은 계산, node끼리 섞지 않음}{same for every node $i$; nodes do not mix}};
+\node[draw=ink,fill=white,rounded corners=3pt,inner sep=4pt,align=center] (y) at (2.6,-1.75) {$y_{ik}$\ \T{(있는 값만, $B_{ik}=1$)}{(present entries, $B_{ik}=1$)}};
+\node[sz,anchor=west] at (5.4,-1.75) {$N\times K$};
+\node[blk=pro,minimum width=5.0cm] (vt) at (2.6,-2.95) {$v=\operatorname{asinh}(y/s_k)$\\ $[\varphi(v)\,\Vert\,\tfrac{1}{10}\log_{10}s_k\,\Vert\,\zeta_k]$};
+\node[sz,anchor=west] at (5.4,-2.95) {$N\times K\times19$};
+\node[blk=pro,minimum width=5.0cm] (mv) at (2.6,-4.05) {$\mathrm{MLP}_v$: $19\to128\to128$};
+\node[sz,anchor=west] at (5.4,-4.05) {$N\times K\times128$};
+\node[plus] (pe) at (2.6,-5.0) {$+$};
+\node[blk=hid,minimum width=3.0cm,anchor=east] (id) at (8.7,-5.85) {$\bm e_k=W_{\text{name}}[n_k]$\\ $+W_{\text{state}}[c_k]+W_t\bm t_k$};
+\draw[arr,color=hid] (id.north) |- (pe.east);
+\node[blk=muted,minimum width=5.0cm] (emp) at (2.6,-6.0) {\T{빈 토큰}{empty token} $\bm e_\varnothing$ \T{앞에 추가}{prepended}};
+\node[sz,anchor=west] at (2.75,-6.75) {$N\times(K{+}1)\times128$};
+\node[blk=enc,minimum width=5.0cm,minimum height=1.0cm] (sab) at (2.6,-7.55) {\T{Transformer 블록 (a)}{transformer block (a)}\\ {\footnotesize \T{채널 self-attention, 마스크}{channel self-attention, mask} $[1,B_{i\cdot}]$}};
+\node[sz,anchor=west] at (5.4,-7.55) {$N\times(K{+}1)\times128$};
+\node[blk=enc,minimum width=5.0cm,minimum height=1.0cm] (pool) at (2.6,-8.95) {\T{attention pooling (b)}{attention pooling (b)}\\ {\footnotesize \T{학습된 query 2개}{2 learned queries}, $W_o$}};
+\node[sz,anchor=west] at (5.4,-8.95) {$N\times2\times128\to N\times128$};
+\node[plus] (pp) at (2.6,-10.05) {$+$};
+\node[blk=pro,minimum width=3.6cm,anchor=east] (pos) at (8.7,-10.95) {$\mathrm{MLP}_p\big(\gamma(\hat{\bm x}_i),$\\ $\gamma(\tfrac13\log_{10}L)\big)+\bm e_{\text{static}}$};
+\draw[arr,color=pro] (pos.north) |- (pp.east);
+\node[draw=enc,fill=enc!15,rounded corners=4pt,line width=1.2pt,inner sep=6pt,font=\normalsize] (H) at (2.6,-12.4) {$\bm H$: $N\times128$};
+\node[capt,anchor=north] at (2.6,-12.95) {\T{node마다 숫자 128개 (node token)}{one token of 128 numbers per node}};
+\draw[arr] (y) -- (vt); \draw[arr] (vt) -- (mv); \draw[arr] (mv) -- (pe); \draw[arr] (pe) -- (emp);
+\draw[arr] (emp) -- (sab); \draw[arr] (sab) -- (pool); \draw[arr] (pool) -- (pp); \draw[arr] (pp) -- (H);
+\node[pc,anchor=north west,text width=8.4cm] at (0.2,-13.75) {\T{입력}{inputs}: $Y,B$ ($N\times K$), \T{좌표}{coordinates} $\hat X$ ($N\times3$), $L$, \T{이름}{names} $n_k$, \T{상태}{states} $c_k$, tags $\bm t_k\sim\mathcal N(0,I_{64})$\\ \T{파라미터}{params} 354{,}184};
+% ---------------- decoder column (x = 10.2 .. 19.2)
+\node[blk=dec,fill=dec!4,minimum width=8.9cm,minimum height=14.6cm,anchor=north west,line width=0.8pt,dashed] (DB) at (10.2,-0.55) {};
+\node[font=\normalsize\bfseries,text=dec,anchor=north west] at (10.4,-0.65) {\T{디코더}{Decoder}};
+\node[capt,anchor=north east] at (18.95,-0.7) {\T{query마다 같은 계산, query끼리 섞지 않음}{same for every query; queries do not mix}};
+\node[draw=ink,fill=white,rounded corners=3pt,inner sep=4pt,align=center] (q) at (13.2,-1.75) {query $(\hat{\bm x}_q,\ n,\ c,\ \bm t)$};
+\node[sz,anchor=west] at (15.3,-1.75) {$Q$ \T{개}{queries}};
+\node[blk=dec,minimum width=5.2cm] (qf) at (13.2,-2.95) {$[\gamma(\hat{\bm x}_q)\ (51)\,\Vert\,\bm e_k\ (128)]$};
+\node[sz,anchor=west] at (16.05,-2.95) {$Q\times179$};
+\node[blk=dec,minimum width=5.2cm] (mq) at (13.2,-4.05) {$\mathrm{MLP}_q$: $179\to128\to128$};
+\node[sz,anchor=west] at (16.05,-4.05) {$Q\times128$};
+\node[blk=dec,minimum width=5.2cm,minimum height=1.6cm] (ca) at (13.2,-6.2) {\T{Transformer 블록 (c)}{transformer block (c)} $\times2$\\ {\footnotesize cross-attention: Q = query, K, V = $\bm H$}\\ {\footnotesize \T{모든 node를 봄}{attends to all nodes}}};
+\node[sz,anchor=west] at (16.05,-6.2) {$Q\times128$};
+\node[blk=dec,minimum width=5.2cm] (mo) at (13.2,-8.3) {LayerNorm, $\mathrm{MLP}_o$: $128\to128\to1$};
+\node[draw=ink,fill=white,rounded corners=3pt,inner sep=4pt] (vh) at (13.2,-9.45) {$\hat v$ \T{(asinh 공간)}{(asinh space)}};
+\node[sz,anchor=west] at (16.05,-9.45) {$Q$};
+\node[blk=dec,minimum width=4.4cm,minimum height=1.0cm] (sh) at (13.75,-10.9) {\T{크기 head}{scale head} $\mathrm{MLP}_s$: $256\to128\to1$\\ {\footnotesize $[\mathrm{mean}_i\,\bm h_i\,\Vert\,\bm e_k]\to\log_{10}\hat s$}};
+\node[sz,anchor=west] at (16.45,-10.9) {\T{채널마다}{per channel:} 1};
+\node[draw=dec,fill=dec!15,rounded corners=4pt,line width=1.2pt,inner sep=6pt,font=\normalsize] (yh) at (13.2,-12.4) {$\hat y=\hat s\,\sinh\hat v$};
+\draw[arr] (q) -- (qf); \draw[arr] (qf) -- (mq); \draw[arr] (mq) -- (ca); \draw[arr] (ca) -- (mo); \draw[arr] (mo) -- (vh);
+\draw[arr] (vh.west) -- (10.85,-9.45) |- (yh.west); \draw[arr] (sh.south) -- (sh.south |- yh.north);
+\node[pc,anchor=north west,text width=8.4cm] at (10.4,-13.75) {\T{$\bm e_k$: 인코더와 같은 표와 같은 tag $\bm t_k$. 이름은 가리지 않음 (name dropout은 인코더 쪽만)}{$\bm e_k$: same tables and same tag $\bm t_k$ as the encoder; the name is never dropped (name dropout acts on the encoder only)}\\ \T{파라미터}{params} 486{,}530};
+% H -> decoder
+\draw[arr,color=enc,line width=1.6pt] (H.east) -- (9.55,-12.4) -- (9.55,-6.2) -- (10.6,-6.2);
+\node[font=\footnotesize,text=enc,rotate=90] at (9.3,-8.9) {\T{K, V = $\bm H$}{K, V = $\bm H$}};
+% right: legend / numbers
+\node[anchor=north west,text width=6.7cm,align=left,font=\small,text=ink,draw=line,rounded corners=4pt,inner sep=7pt] at (19.7,-0.55) {%
+  \textbf{\T{크기 (이번 모델)}{Sizes (this model)}}\\[3pt]
+  {\footnotesize $d=128$, \T{head}{heads} 4 ($d_h=32$)\\
+  \T{인코더 블록 (a) 1개, pooling query 2개}{encoder: 1 block (a), 2 pooling queries}\\
+  \T{디코더 블록 (c) 2개}{decoder: 2 blocks (c)}\\
+  \T{전체 파라미터}{total parameters} 840{,}714}\\[6pt]
+  \textbf{\T{색}{Colours}}\\[3pt]
+  {\footnotesize {\color{pro}$\blacksquare$} \T{값과 위치 (이름 안 봄)}{values and positions (no name)}\\
+  {\color{hid}$\blacksquare$} \T{채널 식별: 이름, 상태, tag}{channel identity: name, state, tag}\\
+  {\color{enc}$\blacksquare$} \T{채널을 node 하나로 합침}{merging the channels of a node}\\
+  {\color{dec}$\blacksquare$} \T{묻고 답하기}{querying}}};
+\node[anchor=north west,text width=6.7cm,align=left,font=\small,text=ink,draw=line,rounded corners=4pt,inner sep=7pt] at (19.7,-6.9) {%
+  \textbf{\T{핵심}{Key points}}\\[3pt]
+  {\footnotesize \T{1. 값 토큰화는 이름을 보지 않음: 새 물리량도 토큰이 됨}{1. The value tokenizer reads no name: an unseen quantity is still tokenized}\\[2pt]
+  \T{2. 채널 수 $K$, node 수 $N$이 달라도 node token은 128개 숫자}{2. Whatever $K$ and $N$, each node token has 128 numbers}\\[2pt]
+  \T{3. 채널 순서를 바꿔도, 빈 채널을 더해도 $\bm H$는 그대로}{3. $\bm H$ does not depend on the order of the channels, nor on added empty channels}\\[2pt]
+  \T{4. 디코더는 위치·이름·상태(+입력 채널의 tag)로 묻는다. 학습은 입력 node에서, 이름을 준 query로만 했다}{4. The decoder is queried by position, name and state (plus the tag of an input channel); it was trained at encoded nodes with named queries only}\\[2pt]
+  \T{5. 값의 모양 $\hat v$와 크기 $\hat s$를 따로 냄}{5. The shape $\hat v$ and the scale $\hat s$ are predicted separately}}};
+
+\or
+% =========================================================================================== 5: one training step
+\node[anchor=north west,font=\large\bfseries,text=ink] at (0,0.6) {\T{학습 한 step (복원 사전학습)}{One training step (reconstruction pretraining)}};
+\tikzset{st/.style={draw=#1,fill=#1!8,rounded corners=4pt,line width=1.0pt,align=center,text=ink,inner sep=5pt,font=\small,text width=4.2cm,minimum height=1.35cm}}
+\node[st=ink] (s1) at (2.3,-1.4) {\T{데이터셋 하나를 균등하게 고르고, 표본(또는 증분 $n\to n{+}1$) 하나}{draw a dataset uniformly, then one sample (or increment $n\to n{+}1$)}};
+\node[st=ink] (s2) at (7.3,-1.4) {\T{입력 node를 무작위로 $\min(N,2{,}048)$개}{draw $\min(N,2{,}048)$ input nodes at random}\\ {\color{pro}\footnotesize$2048\times K$}};
+\node[st=hid] (s3) at (12.3,-1.4) {\T{채널마다 $s_k,\zeta_k$; tag 새로 뽑기; 인코더 쪽 이름만 확률 0.1로 $\langle$unk$\rangle$}{per channel $s_k,\zeta_k$; new tags; encoder names replaced by $\langle$unk$\rangle$ w.p.\ 0.1}};
+\node[st=enc] (s4) at (17.3,-1.4) {\T{인코더}{encoder}\\ {\color{pro}\footnotesize$\bm H$: $2048\times128$}};
+\node[st=dec] (s5) at (17.3,-4.0) {\T{query: 입력 node 512개 $\times$ 채널 (최대 2{,}048); 참 이름, 같은 tag}{queries: 512 input nodes $\times$ channels (at most 2{,}048); true names, same tags}};
+\node[st=dec] (s6) at (12.3,-4.0) {\T{디코더}{decoder}: $\hat v$ ($Q$), $\log_{10}\hat s$ ($K$)};
+\node[st=hid] (s7) at (7.3,-4.0) {$\mathcal L=\mathrm{mean}\,(\hat v-v)^2$\\ $+\,0.1\,\mathrm{mean}\,(\log_{10}\hat s-\log_{10}s)^2$};
+\node[st=ink] (s8) at (2.3,-4.0) {\T{batch 16개 평균; AdamW, lr $3{\times}10^{-4}$, cosine}{mean over a batch of 16; AdamW, lr $3{\times}10^{-4}$, cosine}};
+\draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3); \draw[arr] (s3) -- (s4); \draw[arr] (s4) -- (s5);
+\draw[arr] (s5) -- (s6); \draw[arr] (s6) -- (s7); \draw[arr] (s7) -- (s8);
+\draw[arr,color=muted] (s8.west) -- ++(-0.5,0) |- (s1.west);
+\node[capt,anchor=north west,text width=19cm,align=left] at (0.2,-5.2) {\T{복원: 모든 채널이 보이고, 디코더는 입력 node에서 그 값을 다시 낸다. 목표 $v=\operatorname{asinh}(y/s_k)$는 입력과 같은 $s_k$로 계산. 평가는 모든 node를 넣고, 값이 있는 모든 node·채널에 query.}{Reconstruction: every channel is visible and the decoder returns its values at the input nodes. The target $v=\operatorname{asinh}(y/s_k)$ uses the scale of the input. Evaluation encodes every node and queries every present entry.}};
+\fi
+\end{tikzpicture}
+\end{document}

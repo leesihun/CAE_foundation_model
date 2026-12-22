@@ -1,0 +1,241 @@
+% written by make_interp_results.py from ../../experiments/ucae_v1/interp_head/r_local/h5_all/result.json
+\def\IntRows{ex1 & 1 & 10 & 2.76 & 6.70 & 1.76 & 5.71 & 1.32 \\
+ex2 & 40 & 13 & 7.61 & 2.59 & 1.58 & 1.08 & 1.63 \\
+ex5 & 40 & 10 & 22.45 & 13.64 & 7.74 & 12.45 & 2.08 \\
+ex6 & 40 & 9 & 5.13 & 1.45 & 1.44 & 0.43 & 1.33 \\
+ex8 & 40 & 1 & 20.60 & 4.85 & 4.85 & 4.83 & 0.30 \\
+ex9 & 40 & 5 & 8.10 & 1.39 & 1.39 & 0.47 & 1.21 \\
+ex10 & 40 & 6 & 20.59 & 12.80 & 6.07 & 12.26 & 0.88 \\
+\midrule
+Mean of the sets & & 54 & 12.46 & 6.20 & 3.55 & 5.32 & 1.25 \\
+\quad without \texttt{fixed} & & 50 & 11.80 & 3.25 & 2.84 & 2.38 & 1.16 \\
+\quad relative $L_2$ & & 54 & 20.27 & 8.81 & 7.23 & 8.17 & 1.82 \\}
+\def\IntNch{54}
+\def\IntNfixed{4}
+\def\IntBeatOld{54}
+\def\IntBeatPoly{33}
+\def\IntLosePoly{0}
+\def\IntBeatBest{21}
+\def\IntLoseBest{7}
+\def\IntMedOld{5.58}
+\def\IntMedNew{1.72}
+\def\IntMedPoly{1.76}
+\def\IntMedNode{1.57}
+\def\IntMeanOld{12.46}
+\def\IntNofOld{11.80}
+\def\IntFiveOld{22.45}
+\def\IntFiveNofOld{22.05}
+\def\IntSixOld{5.13}
+\def\IntSixNofOld{5.13}
+\def\IntEightOld{20.60}
+\def\IntEightNofOld{20.60}
+\def\IntNineOld{8.10}
+\def\IntNineNofOld{8.10}
+\def\IntTenOld{20.59}
+\def\IntTenNofOld{16.36}
+\def\IntTwoOld{7.61}
+\def\IntTwoNofOld{7.97}
+\def\IntOneOld{2.76}
+\def\IntOneNofOld{2.36}
+\def\IntMeanPoly{6.20}
+\def\IntNofPoly{3.25}
+\def\IntFivePoly{13.64}
+\def\IntFiveNofPoly{9.31}
+\def\IntSixPoly{1.45}
+\def\IntSixNofPoly{1.45}
+\def\IntEightPoly{4.85}
+\def\IntEightNofPoly{4.85}
+\def\IntNinePoly{1.39}
+\def\IntNineNofPoly{1.39}
+\def\IntTenPoly{12.80}
+\def\IntTenNofPoly{2.61}
+\def\IntTwoPoly{2.59}
+\def\IntTwoNofPoly{1.62}
+\def\IntOnePoly{6.70}
+\def\IntOneNofPoly{1.53}
+\def\IntMeanNew{3.55}
+\def\IntNofNew{2.84}
+\def\IntFiveNew{7.74}
+\def\IntFiveNofNew{6.81}
+\def\IntSixNew{1.44}
+\def\IntSixNofNew{1.44}
+\def\IntEightNew{4.85}
+\def\IntEightNofNew{4.85}
+\def\IntNineNew{1.39}
+\def\IntNineNofNew{1.39}
+\def\IntTenNew{6.07}
+\def\IntTenNofNew{2.51}
+\def\IntTwoNew{1.58}
+\def\IntTwoNofNew{1.53}
+\def\IntOneNew{1.76}
+\def\IntOneNofNew{1.31}
+\def\IntMeanTrue{5.32}
+\def\IntNofTrue{2.38}
+\def\IntFiveTrue{12.45}
+\def\IntFiveNofTrue{8.12}
+\def\IntSixTrue{0.43}
+\def\IntSixNofTrue{0.43}
+\def\IntEightTrue{4.83}
+\def\IntEightNofTrue{4.83}
+\def\IntNineTrue{0.47}
+\def\IntNineNofTrue{0.47}
+\def\IntTenTrue{12.26}
+\def\IntTenNofTrue{2.03}
+\def\IntTwoTrue{1.08}
+\def\IntTwoNofTrue{0.13}
+\def\IntOneTrue{5.71}
+\def\IntOneNofTrue{0.64}
+\def\IntMeanNode{1.25}
+\def\IntNofNode{1.16}
+\def\IntFiveNode{2.08}
+\def\IntFiveNofNode{1.84}
+\def\IntSixNode{1.33}
+\def\IntSixNofNode{1.33}
+\def\IntEightNode{0.30}
+\def\IntEightNofNode{0.30}
+\def\IntNineNode{1.21}
+\def\IntNineNofNode{1.21}
+\def\IntTenNode{0.88}
+\def\IntTenNofNode{0.79}
+\def\IntTwoNode{1.63}
+\def\IntTwoNofNode{1.60}
+\def\IntOneNode{1.32}
+\def\IntOneNofNode{1.05}
+\def\IntMeanNoDir{3.67}
+\def\IntNofNoDir{2.83}
+\def\IntFiveNoDir{8.51}
+\def\IntFiveNofNoDir{6.78}
+\def\IntSixNoDir{1.43}
+\def\IntSixNofNoDir{1.43}
+\def\IntEightNoDir{4.91}
+\def\IntEightNofNoDir{4.91}
+\def\IntNineNoDir{1.40}
+\def\IntNineNofNoDir{1.40}
+\def\IntTenNoDir{5.90}
+\def\IntTenNofNoDir{2.48}
+\def\IntTwoNoDir{1.68}
+\def\IntTwoNofNoDir{1.53}
+\def\IntOneNoDir{1.86}
+\def\IntOneNofNoDir{1.26}
+\def\IntMeanTok{3.62}
+\def\IntNofTok{2.81}
+\def\IntFiveTok{7.75}
+\def\IntFiveNofTok{6.78}
+\def\IntSixTok{1.43}
+\def\IntSixNofTok{1.43}
+\def\IntEightTok{4.75}
+\def\IntEightNofTok{4.75}
+\def\IntNineTok{1.38}
+\def\IntNineNofTok{1.38}
+\def\IntTenTok{6.60}
+\def\IntTenNofTok{2.42}
+\def\IntTwoTok{1.63}
+\def\IntTwoNofTok{1.55}
+\def\IntOneTok{1.81}
+\def\IntOneNofTok{1.37}
+\def\IntTwoBodyNew{1.58}
+\def\IntTwoBodyNofNew{1.53}
+\def\IntTwoUxNew{1.75}
+\def\IntTwoUxBody{1.75}
+\def\IntTwoVmNew{2.05}
+\def\IntTwoVmBody{2.05}
+\def\IntFiveBodyNew{4.65}
+\def\IntFiveBodyNofNew{3.40}
+\def\IntFiveUxNew{8.46}
+\def\IntFiveUxBody{2.60}
+\def\IntFiveVmNew{11.16}
+\def\IntFiveVmBody{6.48}
+\def\IntBodyRows{\midrule
+ex2, same body & 40 & 13 & 7.61 & 2.59 & 1.58 & 1.08 & 1.63 \\
+ex5, same body & 40 & 10 & 22.45 & 8.41 & 4.65 & 7.05 & 2.08 \\
+Mean, same body & & & 12.46 & 5.46 & 3.11 & 4.55 & 1.25 \\}
+\def\IntMeanBody{3.11}
+\def\IntTenVmNew{8.90}
+\def\IntTenVmTrue{9.04}
+\def\IntNearNode{38}
+\def\IntRuleRows{ex1 & 1 & 10 & 2.76 & 6.70 & 1.76 & 1.29 & 0.64 & 5.71 & 1.32 & 0.39 \\
+ex2 & 40 & 13 & 7.61 & 2.59 & 1.58 & 1.20 & 1.12 & 1.08 & 1.63 & 1.17 \\
+ex5 & 40 & 10 & 22.45 & 13.64 & 7.74 & 4.13 & 3.85 & 12.45 & 2.08 & 1.48 \\
+ex6 & 40 & 9 & 5.13 & 1.45 & 1.44 & 1.45 & 1.44 & 0.43 & 1.33 & 1.33 \\
+ex8 & 40 & 1 & 20.60 & 4.85 & 4.85 & 4.85 & 4.85 & 4.83 & 0.30 & 0.30 \\
+ex9 & 40 & 5 & 8.10 & 1.39 & 1.39 & 1.39 & 1.39 & 0.47 & 1.21 & 1.21 \\
+ex10 & 40 & 6 & 20.59 & 12.80 & 6.07 & 6.92 & 5.22 & 12.26 & 0.88 & 0.56 \\
+\midrule
+Mean of the sets & & 54 & 12.46 & 6.20 & 3.55 & 3.03 & 2.64 & 5.32 & 1.25 & 0.92 \\
+\quad without \texttt{fixed} & & 50 & 11.80 & 3.25 & 2.84 & 2.21 & 2.16 & 2.38 & 1.16 & 0.98 \\
+\quad relative $L_2$ & & 54 & 20.27 & 8.81 & 7.23 & 6.92 & 6.22 & 8.17 & 1.82 & 1.51 \\}
+\def\RlNear{12.56}
+\def\RlNearNof{8.92}
+\def\RlNearLev{12.29}
+\def\RlNearLevNof{8.75}
+\def\RlNearBody{12.01}
+\def\RlNearBodyNof{8.31}
+\def\RlNearLevBody{11.74}
+\def\RlNearLevBodyNof{8.13}
+\def\RlDegOne{7.15}
+\def\RlDegOneNof{3.52}
+\def\RlDegOneLev{4.89}
+\def\RlDegOneLevNof{3.30}
+\def\RlDegOneBody{6.58}
+\def\RlDegOneBodyNof{2.89}
+\def\RlDegOneLevBody{4.32}
+\def\RlDegOneLevBodyNof{2.67}
+\def\RlPoly{6.20}
+\def\RlPolyNof{3.25}
+\def\RlPolyLev{3.77}
+\def\RlPolyLevNof{3.03}
+\def\RlPolyBody{5.46}
+\def\RlPolyBodyNof{2.43}
+\def\RlPolyLevBody{3.03}
+\def\RlPolyLevBodyNof{2.21}
+\def\RlMix{3.55}
+\def\RlMixNof{2.84}
+\def\RlMixLev{3.09}
+\def\RlMixLevNof{2.64}
+\def\RlMixBody{3.11}
+\def\RlMixBodyNof{2.35}
+\def\RlMixLevBody{2.64}
+\def\RlMixLevBodyNof{2.16}
+\def\RlEnc{1.25}
+\def\RlEncNof{1.16}
+\def\RlEncLev{0.92}
+\def\RlEncLevNof{0.98}
+\def\RlEncBody{1.25}
+\def\RlEncBodyNof{1.16}
+\def\RlEncLevBody{0.92}
+\def\RlEncLevBodyNof{0.98}
+\def\RlDdMin{6.54}
+\def\RlDdMax{7.93}
+\def\RlDdNofMin{3.20}
+\def\RlDdNofMax{3.82}
+\def\RlNfew{16}
+\def\RlNfewAlways{16}
+\def\RlNworse{0}
+\def\RlFixOldMin{3}
+\def\RlFixOldMax{42}
+\def\RlFixPolyMin{14}
+\def\RlFixPolyMax{64}
+\def\RlFixMixMin{2}
+\def\RlFixMixMax{24}
+\def\RlFixPolyLevMin{0}
+\def\RlFixPolyLevMax{29}
+\def\RlFixMixLevMin{0}
+\def\RlFixMixLevMax{19}
+\def\RlFixEncMin{1}
+\def\RlFixEncMax{4}
+\def\RlFixEncLevMin{0}
+\def\RlFixEncLevMax{0}
+\def\RlBeatPoly{25}
+\def\RlLosePoly{0}
+\def\RlBeatOld{54}
+\def\RlNmany{38}
+\def\RlNearNode{28}
+\def\RlFewExact{10}
+\def\RlBeatTrue{11}
+\def\RlMedLtwoOld{12.0}
+\def\RlMedLtwoMix{3.3}
+\def\RlMedLtwoNew{2.9}
+\def\RlMedLtwoEnc{2.0}
+\def\RlMedLtwoEncLev{1.6}
+\def\IntMeanDegOneHead{5.13}
+\def\IntNofDegOneHead{3.09}

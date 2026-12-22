@@ -1,0 +1,34 @@
+# Third-party repository with its own .git (Ariadne)
+/data/ariadne/repo/
+/NVIDIA Corporation/
+
+# Model weights, datasets
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.hdf5
+
+# Video and audio
+*.mp4
+*.wav
+*.flac
+
+# Python, LaTeX, Office temporary files
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+~$*
+
+# Secrets
+.env
+*.pem
+*.key
+
+# Dated backups
+*_backup_*
+/experiments/ucae_v1/figs/backup_*/

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>UCAE 설명</title>
+<meta name="claude:search" content="형식이 다른 구조해석(CAE) 결과를 node마다 벡터 하나로 바꾸는 인코더–디코더 UCAE를 처음 보는 사람에게 짧은 강의 14개로 설명한다. 강의마다 1분 안팎의 영상과 대본, 말로 한 설명, 수식과 기호, 이유, 실제 숫자가 있다. 순서는 왜 필요한가, 필요조건, 전체 방식, 크기, 값 토큰, 식별 벡터, 모으기, 위치, 인코더, 디코더, 학습, 결과와 한계, 디코더 변형, 조건 확인이다. 부록은 3D 브래킷 예시, 기호표, 발표 슬라이드 34장, 전체 영상 {{LEN}}이다. Lessons with short videos, universal CAE encoder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>document.documentElement.className='js'</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e9edf2);--soft:light-dark(#4d5663,#a9b3bf);--line:light-dark(#d5dbe1,#2c343e);
+--blue:light-dark(#0b4f8a,#7db8e8);--red:light-dark(#c1121f,#ff7a80);--tint:light-dark(#eef3f7,#181e26);--field:light-dark(#0b4f8a,#0a3358)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:66px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+/* one lesson at a time; all text starts at the left edge of the film */
+.js .view:not(.on){display:none}
+.view{padding:clamp(20px,3vw,36px) max(5vw,18px) 56px}.view>*{max-width:760px;margin-left:max(0px,(100% - 1120px)/2)}.view>.screen,.view>.wide{max-width:1120px}
+h1,h2,h3{font-family:"Noto Serif KR","AppleMyungjo","Batang",serif;line-height:1.3;text-wrap:balance;margin-block:0}h2:focus,h1:focus{outline:0}
+h1{font-size:clamp(27px,6.6vw,42px);line-height:1.22}h2{font-size:clamp(25px,4vw,34px)}h3{font-size:20px;margin-block:34px 8px}
+h4{font-size:15px;margin:0 0 6px}
+p{margin-block:0 12px}ul,ol{margin-block:0 12px;padding-left:1.3em}li{margin:5px 0}
+.soft,.note,small{color:var(--soft)}.note,small{font-size:14px}
+i{font-family:"Cambria Math","STIX Two Text",Georgia,serif;font-size:1.04em}sub,sup{line-height:0;font-size:.72em}
+a{color:var(--blue);text-underline-offset:3px}
+button,.btn{font:inherit;font-size:15px;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:7px}
+/* bar over a lesson */
+#bar{display:none;align-items:center;gap:8px;height:52px;padding:0 max(5vw,18px);border-bottom:1px solid var(--line);background:var(--bg);z-index:3;font-size:15px}.js #bar.on{display:flex}
+#bar a{flex:none;display:flex;align-items:center;min-height:44px;text-decoration:none;padding:0 6px}#bar a:first-child{padding-left:0}#bar a:last-child{padding-right:0}#bar a:hover{text-decoration:underline}#bar p{flex:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;text-align:center}
+@media(min-height:500px){#bar{position:sticky;top:0}}
+/* home */
+.lead{color:var(--soft);font-size:17px;margin-block:12px 18px}
+.btn{display:inline-flex;align-items:center;text-decoration:none;padding:8px 18px;min-height:48px;font-weight:600}.btn.main{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+.list{list-style:none;padding:0;margin-block:0;display:grid;gap:0 44px}.list li{margin:0;border-top:1px solid var(--line)}
+.list a{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:center;padding:12px 0;color:inherit;text-decoration:none;height:100%}.list a:hover b{text-decoration:underline}
+.list img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:3px;background:#0c0e12}.list b,.list span span{display:block}.list b{font-weight:600;font-size:17px;line-height:1.4}.list span span{line-height:1.5;font-size:15px}
+.list.plain a{grid-template-columns:1fr}
+#home h2{font-size:20px;margin-block:36px 10px}
+@media(min-width:820px){.list{grid-template-columns:1fr 1fr}.list a{grid-template-columns:168px 1fr;gap:18px}}
+/* lesson */
+.no{display:block;font:600 14px/1.4 "IBM Plex Sans KR",sans-serif;color:var(--blue);margin-block:0 3px}
+.goal{font-size:17px;color:var(--soft);margin-block:6px 16px}
+.sum{border-top:2px solid var(--ink);padding-top:12px;margin-block:34px 0;font-size:17px}.sum b{color:var(--blue);margin-right:6px}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:26px 0}.pn a{border:1px solid var(--line);border-radius:6px;padding:10px 14px;text-decoration:none;color:inherit;font-weight:600;line-height:1.4}.pn a:hover{border-color:var(--blue)}.pn small{display:block;font-weight:400}.pn a:last-child:not(:first-child),.pn .one{text-align:right}.pn .one{grid-column:2}
+/* formulas and tables */
+.katex{font-size:1.07em}.katex-display{margin:14px 0;overflow-x:auto;overflow-y:hidden;padding:3px 0}@media(max-width:380px){.katex-display{font-size:.9em}}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th{font-weight:500;font-size:13px;color:var(--soft);text-align:left;vertical-align:bottom;line-height:1.35}
+th,td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th.n,td.n{text-align:right;padding-right:0;padding-left:8px;white-space:nowrap}
+figure{margin-block:18px}figure svg{display:block;width:100%;max-width:400px;height:auto;font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+figcaption{font-size:14px;color:var(--soft);margin-top:10px}
+/* video */
+.film{background:var(--bg);z-index:2}
+video{display:block;width:100%;aspect-ratio:16/9;background:#0c0e12;border:1px solid var(--line)}
+.msg{font-size:14px;color:var(--red);padding:6px 0;margin:0}.msg:empty{display:none}.fin{margin:0;padding:10px 0;font-size:15px}
+.chaps{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.chaps button,.text button{border:0;border-radius:0;text-align:left;font-size:15px}
+.chaps button{flex:none;min-height:48px;padding:6px 10px;border-bottom:3px solid transparent;line-height:1.3}.chaps button:focus-visible,.text button:focus-visible{outline-offset:-3px}
+.chaps small,.text small{font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}.chaps small{display:block}
+.chaps [aria-current]{border-color:var(--red);font-weight:600}
+.script summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}.script summary::before,.jmp::before{content:"";flex:none;border:5px solid transparent;border-left:8px solid var(--blue);border-right:0}.script[open] summary::before{transform:rotate(90deg)}
+.text h3{font:600 17px/1.4 "IBM Plex Sans KR",sans-serif;color:var(--blue);margin:20px 0 4px}.text h3:first-child{margin-top:0}
+.text button{display:grid;grid-template-columns:42px 1fr;gap:6px;width:100%;padding:8px 6px;border-radius:4px;align-items:baseline;line-height:1.6}
+.text button:hover,.text [aria-current]{background:var(--tint)}.text [aria-current] small{color:var(--red);font-weight:600}
+.jmp{display:inline-flex;align-items:center;gap:8px;color:var(--blue);border:0;padding:0}.jmp:hover{text-decoration:underline;text-underline-offset:3px}
+.screen{margin-bottom:8px}
+@media(min-width:1000px){.screen{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;margin-bottom:26px}.script{position:relative}.script summary{display:none}.text{position:absolute;inset:0;overflow-y:auto;padding-right:6px}}
+@media(max-width:999px) and (orientation:portrait){.film{position:sticky;top:52px;margin-inline:calc(-1*max(5vw,18px));padding-inline:max(5vw,18px)}}
+@media(max-width:600px) and (orientation:portrait){.film{padding-inline:0}video{border-inline:0}.chaps{padding-inline:8px}.msg,.fin{padding-inline:max(5vw,18px)}}
+/* text blocks */
+.st{border-top:1px solid var(--line);padding:22px 0 8px;margin-top:22px}.st h3{margin-top:0}
+.sym{display:grid;grid-template-columns:minmax(3.4em,auto) 1fr;gap:7px 14px;margin-block:10px 0;font-size:15px;line-height:1.55}
+.sym dt{white-space:nowrap}.sym dd{margin:0;color:var(--soft)}
+.why{background:var(--tint);padding:14px 16px 10px;margin-block:20px 0;border-radius:6px}.why ul{margin:0;padding-left:1.15em}
+.pairs{list-style:none;padding:0;margin-block:16px 0}.pairs li{display:grid;gap:2px 20px;padding:12px 0;border-top:1px solid var(--line);margin:0}
+.pairs b{font-weight:600}.pairs b span{display:inline-block;min-width:1.5em;color:var(--blue)}.pairs small{grid-column:1/-1;font-size:15px}
+.terms{margin-block:0}.terms dt{font-weight:600;margin-top:14px}.terms dd{margin:2px 0 0}
+.algo{border-block:2px solid var(--ink);padding:10px 0;margin-block:14px 0;font-size:15px}
+.algo .cap{font-weight:600;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}.algo p{margin:3px 0}
+.algo ol{margin:8px 0 0;padding-left:1.9em}.algo li{padding:2px 0;margin:0}.algo li.i1{padding-left:1.2em}.algo li::marker{color:var(--soft);font-size:13px}
+.algo em{font-style:normal;color:var(--soft);font-size:13px;white-space:nowrap;margin-left:4px}
+.parts{list-style:none;margin:0;padding:0}.parts li{display:grid;grid-template-columns:1fr auto;gap:0 14px;padding:10px 0;border-bottom:1px solid var(--line);margin:0}.parts small{grid-column:1}.parts em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+.parts u{grid-column:1/-1;height:7px;margin-top:6px;background:var(--blue);border-radius:0 3px 3px 0;text-decoration:none;width:calc(var(--w)*1%);min-width:2px}
+.two{display:grid;gap:26px 48px}
+/* numbers of the bracket */
+canvas{display:block;width:100%;height:min(68vw,400px);touch-action:pan-y;cursor:grab}
+.legend{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft);min-height:28px;margin:2px 0 6px}.legend b{height:9px;flex:1;max-width:220px;border-radius:2px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+#views button{padding-inline:9px}
+.pick{border-top:2px solid var(--ink);padding-top:12px;margin-top:16px}.pick strong{font-size:19px}
+#presets{display:grid;grid-template-columns:repeat(4,auto);gap:7px}#presets button{padding-inline:4px;white-space:nowrap}
+.ex{border-top:1px solid var(--line);padding:22px 0 4px;margin-top:22px}.ex h3{margin-top:0}
+.feat{display:flex;align-items:center;height:110px;gap:3px;border-block:1px solid var(--line);background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+.feat span{flex:1;position:relative;height:100%}.feat span::after{content:"";position:absolute;inset-inline:0;top:var(--t);height:var(--h);background:var(--c)}
+.fl{display:grid;grid-template-columns:1fr 16fr 2fr;font-size:13px;color:var(--soft);gap:3px}.fl span:last-child{text-align:right;white-space:nowrap;direction:rtl}
+.pool{display:grid;grid-template-columns:6.2em 1fr 1fr;gap:7px 12px;font-size:14px;align-items:center}
+.bar{display:flex;align-items:center;gap:7px;font-size:13px;font-variant-numeric:tabular-nums}.bar::before{content:"";width:calc(var(--w)*1%);max-width:calc(100% - 40px);height:12px;background:var(--blue);border-radius:0 3px 3px 0}
+.off{color:var(--soft);text-decoration:line-through}
+.ans{font-size:clamp(17px,4.6vw,22px);line-height:1.6;margin:12px 0;font-variant-numeric:tabular-nums}
+.blue{background:var(--field);color:#fff;border-radius:6px;padding:4px}
+/* results */
+.cond{display:grid;gap:18px;margin-block:20px 26px}.cond div{display:grid;grid-template-columns:1fr auto;align-items:end}.cond b{font:600 28px/1 "IBM Plex Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.cond u{grid-column:1/-1;height:14px;background:var(--red);width:calc(var(--w)*1%);margin-top:7px;border-radius:0 4px 4px 0}.cond .ok u{background:var(--blue)}
+.deck{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.deck button{flex:0 0 100%;scroll-snap-align:center;border:0;padding:0;border-radius:0;cursor:zoom-in}.deck img{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#fff}
+.ctl{display:flex;align-items:center;gap:10px;margin-top:10px}.ctl p{margin:0;flex:1;font-size:15px}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#10131a;color:#fff}dialog .z{overflow:auto;height:calc(100dvh - 60px);display:grid;align-items:center}dialog img{width:max(100vw,1250px);display:block}
+dialog form{height:60px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}dialog span{flex:1;font-size:14px;line-height:1.35;overflow:hidden;max-height:2.7em}dialog button{flex:none;border-color:#fff8}
+@media(min-width:820px){.pairs li{grid-template-columns:5fr 7fr}.pairs small{grid-column:2}.two{grid-template-columns:1fr 1fr}.exg{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:0 48px;align-items:start}canvas{height:420px}.deck button{flex-basis:78%}.cond{grid-template-columns:1fr 1fr;gap:26px 48px}#presets{justify-content:start}#presets button{padding-inline:13px}}
+@media(max-width:374px){#presets button{font-size:14px}}
+</style>
+</head>
+<body>
+<nav id="bar" aria-label="강의 이동"><a href="#home">목록</a><p id="where"></p><a id="bp" href="#home">이전</a><a id="bn" href="#home">다음</a></nav>
+
+<main>
+<section class="view" id="home">
+<h1 tabindex="-1">형식이 제각각인 구조해석 결과를 node마다 벡터 하나로 바꾼다</h1>
+<p class="lead">범용 CAE 인코더–디코더(UCAE)를 처음 보는 사람을 위한 설명입니다. 짧은 강의 {{NL}}개로 나눴습니다. 강의마다 짧은 영상을 먼저 보고, 바로 아래에서 같은 내용을 말, 수식, 실제 숫자 순서로 읽습니다.</p>
+<p class="row"><a class="btn main" href="#problem">1강부터 시작</a><a class="btn" id="resume" href="#home" hidden></a></p>
+{{HOME}}
+<h2>직접 보기와 자료</h2>
+<ul class="list plain wide">
+<li><a href="#example"><span><b>예시: 브래킷 해석 하나</b><span>3D 모양에서 node를 골라 모든 계산을 실제 숫자로 봅니다.</span></span></a></li>
+<li><a href="#notation"><span><b>기호 모음</b><span>모든 기호의 뜻과, 처음 나온 강의입니다.</span></span></a></li>
+<li><a href="#film"><span><b>전체 영상 {{LEN}}</b><span>14개 강의의 영상을 끊지 않고 이어서 봅니다.</span></span></a></li>
+<li><a href="#deck"><span><b>발표 슬라이드 34장</b><span>발표에 쓰는 슬라이드입니다.</span></span></a></li></ul>
+<p class="note" style="margin-top:22px">영상과 글의 숫자, 벡터, 가중치는 학습된 모델에서 꺼낸 실제 값입니다. 목소리는 AI 합성 음성입니다.</p>
+</section>
+

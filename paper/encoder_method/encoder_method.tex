@@ -1,0 +1,824 @@
+\documentclass[preprint,12pt]{elsarticle}
+% Full-paper draft. Format follows AI-CAE4ALL/paper/HI-MGN-V/HI-MGN-V.tex.
+% Build: pdflatex encoder_method; bibtex encoder_method; pdflatex encoder_method; pdflatex encoder_method
+% Scope of this version (2026-12-21): encoder and decoder only, trained by reconstruction. The processor and masked
+% prediction are future work. Earlier drafts: encoder_method_with_processor_2026-12-21.tex,
+% encoder_method_before_encdec_rewrite_2026-12-21.tex.
+% Results: results.tex (make_results.py, seven structural datasets) and olbc_results.tex (make_olbc_results.py,
+% comparison with Ariadne); placeholders are printed while they do not exist.
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[section]{placeins}
+\usepackage{pdflscape}
+\usepackage{afterpage}
+\usepackage{xcolor}
+\usepackage[hidelinks,breaklinks]{hyperref}
+\usepackage{xurl}
+\setlength{\belowcaptionskip}{4pt}
+\graphicspath{{../../experiments/ucae_v1/figs/}{../../experiments/ucae_v1/figs/assets/}}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bz}{\mathbf{z}}
+\newcommand{\bh}{\mathbf{h}}
+\newcommand{\be}{\mathbf{e}}
+\newcommand{\bt}{\mathbf{t}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\ba}{\mathbf{a}}
+\newcommand{\MLP}{\mathrm{MLP}}
+\newcommand{\MHA}{\mathrm{MHA}}
+\newcommand{\LN}{\mathrm{LN}}
+\newcommand{\unk}{\langle\mathrm{unk}\rangle}
+\newcommand{\cur}{\mathrm{cur}}
+\newcommand{\nxt}{\mathrm{next}}
+\newcommand{\prv}{\mathrm{prev}}
+\newcommand{\none}{\mathrm{none}}
+\newcommand{\pending}{\textcolor{gray}{pending}}
+% wide figure on a landscape page of its own (the page is rotated in the viewer), placed after the current page
+\newcommand{\widefig}[4][\linewidth]{\afterpage{\clearpage\begin{landscape}\begin{figure}[p]\centering
+  \includegraphics[width=#1]{#2}\caption{#3}\label{#4}\end{figure}\end{landscape}}}
+
+\newtheorem{proposition}{Proposition}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\setlength{\emergencystretch}{2em}
+
+% ---- results (generated); placeholders until the runs finish
+\IfFileExists{results.tex}{\input{results.tex}}{%
+  \def\ResRowsA{\multicolumn{5}{c}{\pending}\\}\def\ResRowsB{\multicolumn{5}{c}{\pending}\\}\def\ResNch{\pending}\def\ResMedian{\pending}
+  \def\ResMedianOracle{\pending}\def\ResMedianBase{\pending}\def\ResMax{\pending}\def\ResMaxOracle{\pending}
+  \def\ResBeat{\pending}\def\ResBeatOracle{\pending}\def\ResSource{\pending}}
+\providecommand{\ResModesRows}{\multicolumn{5}{c}{\pending}\\}
+\providecommand{\ResModeEnc}{\pending}\providecommand{\ResModeBoth}{\pending}\providecommand{\ResModeOff}{\pending}
+\providecommand{\ResModeEncPct}{\pending}\providecommand{\ResModeBothPct}{\pending}\providecommand{\ResModeOffPct}{\pending}
+\IfFileExists{olbc_results.tex}{\input{olbc_results.tex}}{%
+  \def\OlbcRows{\multicolumn{5}{l}{This work: \pending}\\}\def\OlbcRepro{\pending}\def\OlbcFields{\multicolumn{6}{c}{\pending}\\}}
+\providecommand{\OlbcExtra}{\multicolumn{7}{c}{\pending}\\}
+\providecommand{\OlbcHeldLin}{\pending}\providecommand{\OlbcHeldRub}{\pending}
+\providecommand{\OlbcNodeLin}{\pending}\providecommand{\OlbcNodeRub}{\pending}
+
+\journal{Computer Methods in Applied Mechanics and Engineering}
+
+\input{interp_results.tex}
+\input{olbc_interp_results.tex}
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Tokenizing structural analysis data with arbitrary channels: an encoder--decoder for CAE foundation models}
+
+\author[1]{SiHun Lee}
+\ead{kevin1007kr@gmail.com}
+
+\affiliation[1]{organization={Mobile Experience, Digital Twin AX Lab., Samsung Electronics Co.}, addressline={129, Samsung-ro, Yeongtong-gu}, city={Suwon-si}, postcode={16677}, state={Gyeonggi-do}, country={Republic of Korea}}
+
+\begin{abstract}
+Datasets of structural analysis differ in the quantities they report, in which are inputs and which are results, and in where on the mesh each is defined. We propose an encoder--decoder that accepts any combination of quantities on any mesh and returns any of them at a position. Every quantity, from a support or a load to a response, is a channel of nodal values with a Boolean mask. A shared tokenizer reads a value and the scale of its channel, but no name; name, state and a random tag are added afterwards. Attention merges the channels of each node into one node token, and a cross-attention decoder returns a requested channel and its scale. The model has 0.84 million parameters and is trained on seven public datasets with 727 to 211,588 nodes. The median relative $L_2$ error over \ResNch{} channels at encoded nodes is $\ResMedianOraclePct\%$ with the channel scale of the input and $\ResMedianPct\%$ with the decoded scale; it rises to $\ResModeBothPct\%$ without the names. At nodes that are not encoded, a small network that mixes polynomial fits through decoded neighbor values lowers the mean relative $L_1$ error, with the scale of the input, from $\IntMeanOld\%$ to $\RlMix\%$, and to $\RlMixLevBody\%$ with two rules that need no training; with these rules, one polynomial without a network reaches $\RlPolyLevBody\%$. On the elasticity benchmark of the Ariadne tokenizer, a variant trained on it has errors of $0.54\%$ and $0.93\%$ at encoded nodes, against $1.24\%$ and $3.82\%$ for Ariadne, which compresses the data where our tokens expand them. The processor that maps inputs to unknown responses is left to future work.
+\end{abstract}
+
+\begin{highlights}
+\item All inputs and results of a structural analysis are stored as nodal channels.
+\item Values are tokenized without names and merged per node, invariant to their order.
+\item One encoder--decoder is trained on seven structural datasets with 1 to 15 channels.
+\item Polynomial fits of decoded values cut the error at nodes that were not encoded.
+\item Compared with the Ariadne tokenizer on its own elasticity benchmark.
+% Elsevier: 3-5 highlights, at most 85 characters each including spaces.
+\end{highlights}
+
+\begin{keyword}
+Foundation model \sep Tokenization \sep Structural analysis \sep Transformer \sep Autoencoder
+\end{keyword}
+
+\end{frontmatter}
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+
+Machine-learned surrogates of numerical analysis, such as graph neural networks \cite{pfaff2021mesh,lee2026himgn}, neural operators on arbitrary geometries \cite{li2023geometry,li2023geofno} and transformers on point sets \cite{wu2024transolver,alkin2024upt,alkin2025ab}, return the response of a structure in a fraction of the time of a solver. These surrogates are usually trained on one dataset, with a fixed list of input and output quantities, which makes joint training across datasets difficult. Datasets of structural analyses are small compared with the corpora of language or weather models, since each sample is one finite element analysis, so that a model that is to generalize over geometries, boundary conditions and materials has to learn from many datasets together, as foundation models do in language and, more recently, in weather and fluid dynamics \cite{nguyen2023climax,mccabe2024mpp}.
+
+The datasets of structural analysis cannot be pooled as they are, because they differ in their channels. One dataset reports displacements and stresses, another only one scalar stress; one applies a traction on an edge, another a prescribed displacement; one stores a material property as a scalar, another varies it from part to part. The division of the quantities into inputs and outputs also changes: a prescribed displacement is a boundary condition and a displacement, and the displacement of the current increment is an input of the next one. A representation that fixes the input and output quantities holds for one dataset and fails for the next.
+
+Three ways of handling a varying set of quantities are found in the literature. The first identifies each quantity by its name: ClimaX \cite{nguyen2023climax} tokenizes every atmospheric variable separately, adds a learned embedding of the variable and aggregates the variables at each location by attention, and Multiple Physics Pretraining (MPP) \cite{mccabe2024mpp} embeds the fields of several equations by field-specific embeddings; both operate on fixed grids. The second reads no name: the Ariadne tokenizer \cite{lingsch2026ariadne} cuts each field of a sample into patches and encodes every patch into one discrete token, on grids, meshes and point clouds, with one set of weights for all fields. The third identifies a quantity by solved examples given in context, as PhysICL \cite{casenave2026physicl}, which assigns random identifiers to the fields in the manner of the column identifiers of TabPFN \cite{hollmann2025tabpfn}. Table~\ref{tab:related} summarizes these approaches.
+
+\begin{table}[!htbp]
+\centering
+\caption{Representations of physical data with a fixed or varying set of channels.}
+\label{tab:related}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{1.45cm} Y Y@{}}
+\toprule
+Work & Domain & Channel set & Identity of a channel & Output \\
+\midrule
+MeshGraphNets \cite{pfaff2021mesh} & mesh & fixed & position in the feature vector & fixed outputs \\
+GINO, Transolver, UPT \cite{li2023geometry,wu2024transolver,alkin2024upt} & mesh, points & fixed & position in the feature vector & fixed outputs \\
+ClimaX \cite{nguyen2023climax} & fixed grid & variable & name embedding & variables of the task \\
+MPP \cite{mccabe2024mpp} & fixed grid & variable & field embedding & next state of the input fields \\
+Ariadne \cite{lingsch2026ariadne} & grid, mesh, points & variable & none; each field tokenized alone & the input fields, reconstructed \\
+PhysICL \cite{casenave2026physicl} & mesh & variable & solved examples, random identifier & target field on a query mesh, given solved examples \\
+\midrule
+This work & mesh, points & variable & name and state if known; random tag & a named channel at a queried position \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% TODO: check each entry of Table 1 against the cited papers before submission.
+
+The building blocks used here exist separately: per-variable tokens aggregated at each location by attention \cite{nguyen2023climax,ueyama2024vartex,casenave2026physicl}, random identifiers of features \cite{hollmann2025tabpfn,casenave2026physicl}, learnable periodic embeddings of numbers \cite{gorishniy2022embeddings}, a separately decoded scale \cite{lingsch2026ariadne}, and a decoder queried by position \cite{alkin2024upt}. What we have not found in the literature is their combination for finite element data: a channel set defined by a Boolean mask alone, in which supports, loads, materials, states and responses are channels of one kind and a missing value differs from a zero; an identity that combines a learned name, a state and a random tag; and a decoder that requests a channel by name and state at a queried position. We claim this combination, not its parts. The same holds for the interpolating decoder, which we add for positions that were not encoded. Polynomials of different degree combined by weights that depend on the data \cite{dumbser2017cweno}, a network that corrects the coefficients of such a scheme \cite{stevens2020wenonn} and corrections learned from the residuals at the observed points \cite{ding2023hint} are known; we have not found them applied to the values of a trained decoder.
+
+This paper describes the encoder and the decoder of such a model and evaluates them on reconstruction. The processor, which learns how the inputs determine an unknown response, is the subject of future work; reconstruction tests whether the encoder keeps the information of every channel of every dataset in one token per node, which a processor needs. The contributions are as follows:
+\begin{itemize}
+\item \textit{A uniform representation of structural analysis data.} Supports, loads, material properties, previous and current states and responses are channels of nodal values with a Boolean mask, so that, after each dataset has been converted to such channels, datasets with different quantities enter one model with one set of weights.
+\item \textit{A node-wise encoder that separates values from identities.} The value tokenizer is shared by all channels and reads no name. The identity enters after tokenization, and the channels of each node are merged into one token of fixed size, which is invariant to a permutation of the channels and to an appended empty channel.
+\item \textit{A decoder queried by position, name and state}, which returns the value of a channel at the queried position and the scale of the channel.
+\item \textit{An interpolating decoder for positions that were not encoded}, whose network reads the decoded values and the relative positions of the encoded neighbors, but no node token and no name: it sets the shares of several polynomial fits and a correction. One such network, trained on top of the frozen model, serves all seven datasets; for the elasticity benchmark it is trained anew.
+\item \textit{An evaluation on seven structural datasets at once}, including channels without names, on which the present training fails, and positions that were not encoded, and a comparison with the Ariadne tokenizer on Ariadne's elasticity benchmark.
+\end{itemize}
+
+Section~\ref{sec:method} describes the representation, the building blocks, the encoder, the decoder and the training. Section~\ref{sec:results} gives the numerical examples, Section~\ref{sec:discussion} discusses the scope, and Section~\ref{sec:conclusion} concludes.
+
+%======================================================================
+\section{Methodology}\label{sec:method}
+% ----------------------------------------------------------------------
+\subsection{Representation of a sample}\label{sec:input}
+
+A sample is one analysis result, defined on the $N$ nodes of its mesh. It holds $K$ channels of physical fields: each channel carries one physical quantity, such as a displacement component, a stress, a traction or a material property. Both $N$ and $K$ change from sample to sample, the channels are stored in an arbitrary order, and a channel may have values on a part of the mesh only. Fig.~\ref{fig:flow} shows the path of one sample through the model.
+
+\widefig{encdec_1_en.pdf}{Data flow of the encoder--decoder for one sample of the bracket dataset (ex10, $N=5{,}002$ nodes, $K=6$ channels), with the size of every array. The encoder acts on each node separately and returns one token per node; the decoder answers queries of a channel at a position.}{fig:flow}
+
+\paragraph{Coordinates and size} The geometry enters through the node coordinates $\bx_i\in\R^3$, $i=1,\dots,N$, treated as a set of points without connectivity \cite{qi2017pointnet,alkin2024upt,wu2024transolver}. The coordinates are normalized by the bounding box,
+\begin{equation}
+  \hat\bx_i=\frac{\bx_i-\bx_0}{L},
+  \label{eq:coord}
+\end{equation}
+where $\bx_0$ is the center of the bounding box and $L$ half of its longest side, in metres. The normalized coordinates describe the shape, and $L$ enters separately, so that a part of 10~cm and one of 10~m differ only in $L$. Two-dimensional samples have $z=0$.
+
+\paragraph{Channels} A channel $k$ has values at a subset of the nodes, its support $P_k$. Stored as matrices, the channels form the nodal value matrix $Y\in\R^{N\times K}$ and the Boolean mask $B\in\{0,1\}^{N\times K}$, with $B_{ik}=1$ if $i\in P_k$. A missing value is not a zero: the displacement of a fixed node is a known zero, $B_{ik}=1$ and $y_{ik}=0$. Values are converted to SI units where the dataset states its units (ex1, ex2 and ex10: mm to m, MPa to Pa) and are read as given otherwise (ex8, ex9); indicators such as the support and the part are dimensionless. The model does not depend on the unit system beyond this, since every channel is divided by its own scale (Section~\ref{sec:encoder}). A batch is padded to the largest $N$ and $K$, and padded entries have $B_{ik}=0$.
+
+\paragraph{Boundary conditions, loads and materials} The inputs of an analysis are channels in the same way as its results (Table~\ref{tab:bc}). A condition enters if it can be stated as a number at each node; a pressure is converted to a traction $-p\,\mathbf{n}$, since the model receives no normals. A material property is a channel with the same value at all nodes of a homogeneous part. Conditions that relate nodes to each other, such as contact pairs, ties and multi-point constraints, and properties given as curves cannot be written as nodal values and are outside the representation.
+
+\begin{table}[!htbp]
+\centering
+\caption{Boundary conditions, loads and material properties as channels. The last two rows cannot be written as nodal values.}
+\label{tab:bc}
+\small
+\begin{tabularx}{\textwidth}{@{}l Y Y@{}}
+\toprule
+Condition & Channels & Support \\
+\midrule
+Fixed support & indicator (fixed) & constrained nodes \\
+Prescribed displacement & $\bar u_x$, $\bar u_y$, $\bar u_z$ & nodes with prescribed displacement \\
+Surface traction, pressure & $t_x$, $t_y$, $t_z$ in Pa; pressure as $-p\,\mathbf{n}$ & loaded surface or edge \\
+Concentrated force & $F_x$, $F_y$, $F_z$ in N & loaded nodes \\
+Heat flux & $q_n$ & heated surface \\
+Material & $E$, $\nu$, $k$, $\alpha$, \ldots & all nodes, or the nodes of each part \\
+Part & part indicator & nodes of the part \\
+\midrule
+Relational conditions & contact pairs, ties, MPCs, rigid links & not representable \\
+Curves & hardening curve, temperature-dependent data & parameters only \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Names, states and tags} The name of a channel is mapped to a canonical vocabulary $\mathcal{V}$; a channel without a known name receives $\unk$, so that $n_k\in\mathcal{V}\cup\{\unk\}$. Since the displacement of the current and of the next increment carry the same name, each channel also has a state $c_k\in\{\prv,\cur,\nxt,\none\}$: $\nxt$ marks the state to be determined, together with its loads, $\cur$ the given state, $\prv$ the state before it, which a dynamic analysis of second order in time needs, and $\none$ a channel that belongs to no state, such as a material property. A static analysis has its responses in the state $\nxt$. Finally, every channel receives a tag $\bt_k\sim\mathcal{N}(0,I_{64})$, drawn again in every forward pass; it distinguishes channels that name and state do not, e.g., two channels with the name $\unk$ \cite{hollmann2025tabpfn,casenave2026physicl}. The vocabulary of this work has $|\mathcal{V}|=21$ names (Table~\ref{tab:datasets}).
+
+\paragraph{Running example} We follow one validation sample of the bracket dataset ex10 \cite{hong2024deepjeb} through the model: a 3D bracket with $N=5{,}002$ nodes and $K=6$ channels, a fixed support on the bolt bores (indicator, state $\none$), a vertical force $F_z$ on the lug ears (state $\nxt$), and the responses $u_x$, $u_y$, $u_z$ and the von Mises stress $\sigma_{\mathrm{vm}}$ (state $\nxt$).
+
+\paragraph{From the file to the arrays} The file stores, for every bracket, an array of eight rows and $N$ columns: three coordinates (mm), three displacement components (mm), the von Mises stress (MPa) and a node type, which is 1 on the bolt bores and 2 on the lug ears. The six channels are built from these rows as follows. The coordinates and the displacements are divided by $1{,}000$ and the stress is multiplied by $10^6$. The support is an indicator with a value at every node, 1 at the 131 nodes of type 1 and 0 at the others, so that the model is told where the bracket is held and where it is not. The load is the vertical load case of the dataset, $35.6$~kN, divided equally among the 93 nodes of type 2, $F_z=383$~N at each of them; at the other $4{,}909$ nodes the channel has no value, $B_{ik}=0$. The four responses have a value at every node. The sample has therefore $5\times5{,}002+93=25{,}103$ present entries out of $N\times K=30{,}012$. Table~\ref{tab:inputs} lists the arrays that enter the model. No connectivity, element type or solver setting is given.
+
+\begin{table}[!htbp]
+\centering
+\caption{Inputs of the model for the running example (bracket, $N=5{,}002$, $K=6$). $Y$ and $B$ are given per node and channel; names, states and tags per channel; the scales are computed from $Y$ and $B$.}
+\label{tab:inputs}
+\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+Array & Size & Content \\
+\midrule
+$\hat X$ & $5{,}002\times3$ & node coordinates, centred and divided by $L$, Eq.~\eqref{eq:coord} \\
+$L$ & $1$ & half of the longest side of the bounding box, $0.092$~m \\
+$Y$ & $5{,}002\times6$ & values: fixed (0 or 1), $F_z$ (N), $u_x$, $u_y$, $u_z$ (m), $\sigma_{\mathrm{vm}}$ (Pa) \\
+$B$ & $5{,}002\times6$ & 1 where a value exists: every node, except $F_z$ (93 nodes) \\
+$n_k$ & $6$ & names: fixed, $F_z$, $u_x$, $u_y$, $u_z$, $\sigma_{\mathrm{vm}}$, as indices of $\mathcal{V}$ \\
+$c_k$ & $6$ & states: $\none$, $\nxt$, $\nxt$, $\nxt$, $\nxt$, $\nxt$ \\
+$\bt_k$ & $6\times64$ & random tags, drawn in every forward pass \\
+$s_k$, $\zeta_k$ & $6$; $6$ & scales, Eq.~\eqref{eq:scale}: $0.162$, $383$~N, $6.09\times10^{-5}$~m, $1.76\times10^{-5}$~m, $1.18\times10^{-4}$~m, $8.05\times10^{7}$~Pa; all $\zeta_k=0$ \\
+\midrule
+Row of $Y$ at node 10 & $6$ & $0$, $383$, $1.32\times10^{-4}$, $-3.47\times10^{-5}$, $2.08\times10^{-4}$, $2.12\times10^{8}$ (a loaded node) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------
+\subsection{Building blocks}\label{sec:blocks}
+
+The model is assembled from three building blocks, shown in Figs.~\ref{fig:mlp}--\ref{fig:blocks}.
+
+\paragraph{Multilayer perceptron} An MLP with one hidden layer maps an input $\mathbf{u}\in\R^{n_\mathrm{in}}$ to
+\begin{equation}
+  \MLP(\mathbf{u})=W_2\,\mathrm{GELU}(W_1\mathbf{u}+\mathbf{b}_1)+\mathbf{b}_2,
+  \label{eq:mlp}
+\end{equation}
+with $W_1\in\R^{n_\mathrm{h}\times n_\mathrm{in}}$, $W_2\in\R^{n_\mathrm{out}\times n_\mathrm{h}}$ and the GELU activation \cite{hendrycks2016gelu}. It acts on the last axis of an array, so that the same weights are applied to every entry, node or query; this is how one MLP tokenizes all values of all channels.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{arch_1_en.pdf}
+\caption{The MLP of Eq.~\eqref{eq:mlp} and the MLPs of the model, with their sizes and numbers of parameters. An MLP acts on the last axis, with the same weights for every entry.}
+\label{fig:mlp}
+\end{figure}
+
+\paragraph{Multi-head attention} Attention lets a set of query vectors $X\in\R^{L_q\times d}$ gather information from a set of vectors $Y\in\R^{L_k\times d}$ \cite{vaswani2017attention}. With $n_h$ heads of width $d_h=d/n_h$,
+\begin{equation}
+  \MHA(X,Y,M)=\bigl[\,O_1,\dots,O_{n_h}\,\bigr]W^O,\qquad
+  O_j=\mathrm{softmax}\Bigl(\frac{Q_jK_j^\top}{\sqrt{d_h}}+\log M\Bigr)V_j,
+  \label{eq:mha}
+\end{equation}
+where $Q_j=XW^Q_j$, $K_j=YW^K_j$, $V_j=YW^V_j$, and the Boolean mask $M\in\{0,1\}^{L_k}$ excludes absent entries from the softmax ($\log 0=-\infty$). The output has one row per query, whatever the number $L_k$ of entries attended to, and it does not depend on the order of the rows of $Y$. We use $d=128$ and $n_h=4$ throughout; one $\MHA$ has 66,048 parameters.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{arch_2_en.pdf}
+\caption{Multi-head attention, Eq.~\eqref{eq:mha}: queries, keys and values, the score matrix with a masked entry, and the three uses in the model. Right: attention weights of the channel self-attention at node 10 of the bracket sample, for the four heads.}
+\label{fig:attention}
+\end{figure}
+
+\paragraph{Transformer blocks} Attention and an MLP are combined into a pre-normalized residual block \cite{xiong2020prenorm,he2016resnet},
+\begin{equation}
+  \begin{aligned}
+  X'&=X+\MHA\bigl(\LN(X),\LN(Y),M\bigr),\\
+  \mathrm{Block}(X,Y,M)&=X'+\MLP\bigl(\LN(X')\bigr),
+  \end{aligned}
+  \label{eq:block}
+\end{equation}
+with layer normalization $\LN$ \cite{ba2016layernorm} and an MLP of hidden width $4d$. With $Y=X$ the block is a self-attention block, in which the entries of a set exchange information; with $Y\neq X$ it is a cross-attention block, in which queries read from $Y$. The model uses three forms (Fig.~\ref{fig:blocks}): channel self-attention within a node, attention pooling by learned queries, and cross-attention from decoder queries to the node tokens.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{arch_3_en.pdf}
+\caption{The three attention blocks of the model: (a) channel self-attention, over the channels of one node; (b) attention pooling with two learned queries; (c) cross-attention from the decoder queries to the node tokens.}
+\label{fig:blocks}
+\end{figure}
+
+% ----------------------------------------------------------------------
+\subsection{Encoder}\label{sec:encoder}
+
+The encoder maps a sample to one token per node, $H\in\R^{N\times d}$. It acts on each node separately; nodes interact only in the decoder. Fig.~\ref{fig:network} shows the complete network and Fig.~\ref{fig:enctrace} the arrays of the running example.
+
+\widefig[0.86\linewidth]{arch_4_en.pdf}{The complete encoder--decoder with the size of every array and the number of parameters of every part. The identity $\be_k$ of a query is built with the tables and the tag of the encoder.}{fig:network}
+
+\paragraph{Value tokenizer} The value tokenizer maps one present entry $y_{ik}$ to one token. It reads the value and the scale of its channel and nothing else: no name, no state, no tag and no position. Each channel is described by its root mean square over its support,
+\begin{equation}
+  s_k=\Bigl(\frac{1}{|P_k|}\sum_{i\in P_k}y_{ik}^2\Bigr)^{1/2},
+  \qquad
+  \zeta_k=\begin{cases}1,& s_k=0,\\0,&\text{otherwise,}\end{cases}
+  \label{eq:scale}
+\end{equation}
+with $s_k=1$ for a channel that is identically zero, which is recorded by the flag $\zeta_k$; a zero initial condition is thus a known zero channel. The scale is computed from the nodes that are given to the encoder. The scaled value is compressed by the inverse hyperbolic sine,
+\begin{equation}
+  v_{ik}=\operatorname{asinh}\bigl(y_{ik}/s_k\bigr),
+  \label{eq:asinh}
+\end{equation}
+which is close to $y_{ik}/s_k$ for values of the order of the scale and grows logarithmically beyond it, so that a few extreme values, as at a notch or a contact edge, do not dominate. It is smooth at zero, unlike the symmetric logarithm \cite{hafner2025dreamerv3}. The scalar is expanded by periodic functions with learnable frequencies $c_1,\dots,c_8$, initialized log-uniformly in $[1/8,16]$ \cite{gorishniy2022embeddings},
+\begin{equation}
+  \varphi(v)=\bigl[\,v,\ \sin(2\pi c_1 v),\ \cos(2\pi c_1 v),\ \dots,\ \sin(2\pi c_8 v),\ \cos(2\pi c_8 v)\,\bigr]\in\R^{17},
+  \label{eq:periodic}
+\end{equation}
+and the value token is
+\begin{equation}
+  \bz_{ik}=\MLP_v\Bigl(\bigl[\,\varphi(v_{ik}),\ \tfrac{1}{10}\log_{10}s_k,\ \zeta_k\,\bigr]\Bigr)\in\R^{d},
+  \label{eq:valuetoken}
+\end{equation}
+with an input of $17+1+1=19$ entries. The logarithm of the scale is divided by ten so that scales between $10^{-10}$ and $10^{10}$ fall in $[-1,1]$ \cite{rasul2023lagllama}. Since the input contains no name, an entry of a quantity never seen in training is tokenized like any other. In the bracket sample, the six entries of node 10 (Table~\ref{tab:inputs}) become $v=(0,\ 0.88,\ 1.52,\ -1.43,\ 1.33,\ 1.69)$: a force in newtons, displacements of $10^{-4}$~m and a stress of $10^{8}$~Pa are all of order one after the division by $s_k$. The largest von Mises stress of the sample is $8.3\,s_k$, which Eq.~\eqref{eq:asinh} maps to $2.8$.
+
+\paragraph{Identity} The identity of channel $k$ is the sum of a learned name embedding, a learned state embedding and a projection of the tag,
+\begin{equation}
+  \be_k=W_{\mathrm{name}}[n_k]+W_{\mathrm{state}}[c_k]+W_t\,\bt_k\in\R^{d},
+  \label{eq:identity}
+\end{equation}
+with $W_{\mathrm{name}}\in\R^{(|\mathcal{V}|+1)\times d}$, $W_{\mathrm{state}}\in\R^{4\times d}$ and $W_t\in\R^{d\times64}$. It is added to every token of the channel, $\bz_{ik}+\be_k$. In training, the name of each channel is replaced by $\unk$ with probability $p_{\mathrm{name}}=0.1$ in the encoder, so that the encoder is also trained on channels without a name; the query of the decoder keeps the name (Section~\ref{sec:decoder}).
+
+\paragraph{Channel attention and pooling} At node $i$, the $K$ channel tokens are preceded by a learned token $\be_\varnothing$, which is always present and keeps a node without any channel defined. The $K+1$ tokens and their mask are
+\begin{equation}
+  \begin{aligned}
+  Z_i&=\bigl[\,\be_\varnothing;\ \bz_{i1}+\be_1;\ \dots;\ \bz_{iK}+\be_K\,\bigr]\in\R^{(K+1)\times d},\\
+  M_i&=\bigl[\,1,\ B_{i1},\ \dots,\ B_{iK}\,\bigr]\in\{0,1\}^{K+1}.
+  \end{aligned}
+  \label{eq:tokens}
+\end{equation}
+One self-attention block, Eq.~\eqref{eq:block}, lets the present tokens exchange information,
+\begin{equation}
+  \tilde Z_i=\mathrm{Block}\bigl(Z_i,Z_i,M_i\bigr),
+  \label{eq:sab}
+\end{equation}
+so that the components of a displacement, or a load and the stiffness of the material that carries it, can be related before they are merged. The tokens are then pooled by attention with $R=2$ learned queries $\bq_1,\bq_2$ \cite{lee2019set,nguyen2023climax,ueyama2024vartex},
+\begin{equation}
+  \ba_i=W_o\bigl[\,\MHA(\bq_1,\LN(\tilde Z_i),M_i),\ \MHA(\bq_2,\LN(\tilde Z_i),M_i)\,\bigr]+\mathbf{b}_o\in\R^{d},
+  \label{eq:pool}
+\end{equation}
+with $W_o\in\R^{d\times2d}$. The two queries share one $\MHA$ module. The token of an absent entry is never attended to, neither in the block nor in the pooling, so that it has no effect on $\ba_i$. Fig.~\ref{fig:enctrace} gives the pooling weights of node 10: the two queries weight the seven tokens differently.
+
+\paragraph{Node tokens} The position and the size are added,
+\begin{equation}
+  \bh_i=\ba_i+\MLP_p\Bigl(\bigl[\,\gamma(\hat\bx_i),\ \gamma\bigl(\tfrac{1}{3}\log_{10}L\bigr)\,\bigr]\Bigr)+\be_{\mathrm{static}},
+  \label{eq:node}
+\end{equation}
+where $\be_{\mathrm{static}}$ is a learned vector and $\gamma$ the Fourier feature encoding \cite{mildenhall2020nerf,tancik2020fourier},
+\begin{equation}
+  \gamma(v)=\bigl[\,v,\ \sin(2^0\pi v),\ \cos(2^0\pi v),\ \dots,\ \sin(2^{7}\pi v),\ \cos(2^{7}\pi v)\,\bigr]\in\R^{17},
+  \label{eq:fourier}
+\end{equation}
+applied componentwise, so that $\MLP_p$ has $51+17=68$ inputs. The logarithm of $L$ is divided by three so that sizes between 1~mm and 1~km fall in $[-1,1]$. The node tokens form $H=[\bh_1,\dots,\bh_N]\in\R^{N\times d}$.
+
+\begin{proposition}\label{prop:perm}
+Let the channels of a sample, with their names, states and tags, be permuted. Then $H$ is unchanged. Likewise, $H$ is unchanged when a channel with an empty support is appended.
+\end{proposition}
+\begin{proof}
+The value tokens of Eq.~\eqref{eq:valuetoken} and the identity of Eq.~\eqref{eq:identity} of a channel depend on that channel only, so a permutation of the channels permutes them. The self-attention of Eq.~\eqref{eq:sab} has no positional encoding over $k$ and is equivariant to a permutation of its tokens, and the pooling of Eq.~\eqref{eq:pool} consists of sums over $k$. An appended empty channel has $B_{ik}=0$ at every node and is excluded from every softmax by the mask $M_i$.
+\end{proof}
+
+\widefig{encdec_2_en.pdf}{The encoder applied to the bracket sample, traced for node 10, a loaded node: the arrays after each step, from the channel matrix $Y$ ($5{,}002\times6$) to the node tokens $H$ ($5{,}002\times128$).}{fig:enctrace}
+
+% ----------------------------------------------------------------------
+\subsection{Decoder}\label{sec:decoder}
+
+The decoder returns the value of a channel at a query position. A query consists of a position $\hat\bx$ and the identity $\be_k$ of Eq.~\eqref{eq:identity} of the requested channel, built with the embedding tables of the encoder from its name and its state, e.g., ($\hat\bx$ at the bolt bore, $\sigma_{\mathrm{vm}}$, $\nxt$). For a channel that is in the input, the identity of the query also contains the tag $\bt_k$ that the channel received in the encoder, so that the query and the tokens of its channel share one tag; the tag is meant to link a query to its channel when the encoder saw the name $\unk$, which the present training achieves only in part (Table~\ref{tab:limits}). The name of a query is never replaced by $\unk$. A channel that is not in the input has no tag, and its query consists of the name and the state alone; this does not occur in reconstruction, where every queried channel is in the input. The query is embedded and passes through two cross-attention blocks that read the node tokens,
+\begin{align}
+  \bq^{(0)}&=\MLP_q\bigl([\gamma(\hat\bx),\ \be_k]\bigr),\qquad
+  \bq^{(\ell)}=\mathrm{Block}_\ell\bigl(\bq^{(\ell-1)},H,\mathbf{1}\bigr),\quad\ell=1,2,\nonumber\\
+  \hat v_k(\hat\bx)&=\MLP_o\bigl(\LN(\bq^{(2)})\bigr),\qquad
+  \log_{10}\hat s_k=\MLP_s\bigl([\bar\bh,\ \be_k]\bigr),\nonumber\\
+  \hat y_k(\hat\bx)&=\hat s_k\sinh\hat v_k(\hat\bx),
+  \label{eq:decoder}
+\end{align}
+where $\bar\bh$ is the mean of the node tokens and the mask $\mathbf{1}$ admits all nodes of the sample (the padded nodes of a batch are excluded). Every query attends to all $N$ node tokens and is processed independently of the other queries; the scale head returns one number per channel, not per query. The decoder predicts the compressed value of Eq.~\eqref{eq:asinh} and the scale separately; when the scale of the channel is known, as in reconstruction, $s_k$ of Eq.~\eqref{eq:scale} can be used in place of $\hat s_k$. Since a query is a point, the decoder also accepts positions between the nodes; in the training of Section~\ref{sec:training}, however, the queries are placed at encoded nodes, and the model trained in this way returns what the token of the queried node holds and does not interpolate: at nodes that are left out of the input the error is large (Table~\ref{tab:limits}). Section~\ref{sec:interp} adds a decoder for these positions. Fig.~\ref{fig:dectrace} shows the decoder for the running example. As one example, the query for the von Mises stress at the node of largest stress puts $5\%$ of its attention weight (first block, mean over the heads) on ten node tokens and $22\%$ on one hundred, the rest being spread over the mesh. These shares are those of one query of one trained model: in a run on the files before the copies were removed (Section~\ref{sec:datasets}) they were $28\%$ and $36\%$.
+
+\widefig{encdec_3_en.pdf}{The decoder for the bracket sample: a query (position, name, state and the tag of the channel) attends to the node tokens $H$ and returns the compressed value; the scale head returns one scale per channel. The relative $L_2$ errors are those of this sample, with the decoded scale and, in parentheses, with the input scale.}{fig:dectrace}
+
+\paragraph{Bottleneck} The node tokens are larger than the data: $d=128$ numbers per node hold $K$ values. To compare with a tokenizer that compresses, Section~\ref{sec:ariadne}, we also use a variant in which the merged channel information is reduced to $r$ numbers per node before the position is added,
+\begin{equation}
+  \bh_i=W_\uparrow\bigl(W_\downarrow\ba_i\bigr)+\MLP_p(\cdot)+\be_{\mathrm{static}},\qquad W_\downarrow\in\R^{r\times d},\ W_\uparrow\in\R^{d\times r},
+  \label{eq:bottleneck}
+\end{equation}
+so that the latent of a sample is $W_\downarrow\ba_i\in\R^{r}$ at every node, plus the $K$ channel scales. The positions are not part of the latent, since the mesh is given to every compared method.
+
+% ----------------------------------------------------------------------
+\subsection{Training by reconstruction}\label{sec:training}
+
+In this work the model is trained to reconstruct its input. Each item of a batch is drawn from a dataset chosen uniformly, so that small datasets are not dominated by large ones, and a random subset $I_{\mathrm{in}}$ of $\min(N,2{,}048)$ nodes is encoded with all its channels; meshes with fewer nodes (ex5, ex6, ex8) are encoded whole. The coordinates are normalized with the bounding box of the whole mesh, and the scales $s_k$ are computed over $I_{\mathrm{in}}$. Queries are drawn at $512$ of the encoded nodes, for every channel present there, at most $2{,}048$ per item; they carry the true names and the tags of the encoder, and the name dropout acts on the encoder only. The loss is
+\begin{equation}
+  \mathcal{L}=\frac{1}{|\mathcal{Q}|}\sum_{(\hat\bx,k)\in\mathcal{Q}}\bigl(\hat v_k(\hat\bx)-v_k(\hat\bx)\bigr)^2+\lambda_s\frac{1}{|\mathcal{K}|}\sum_{k\in\mathcal{K}}\bigl(\log_{10}\hat s_k-\log_{10}s_k\bigr)^2,
+  \label{eq:loss}
+\end{equation}
+with $\lambda_s=0.1$, where $\mathcal{Q}$ is the set of queries, $v_k$ the target of Eq.~\eqref{eq:asinh} and $s_k$ the scale of the channel over $I_{\mathrm{in}}$. Algorithm~\ref{alg:encoder} summarizes the encoder, Algorithm~\ref{alg:train} one training step, and Fig.~\ref{fig:trainflow} shows the step as a flowchart. Table~\ref{tab:shapes} lists the arrays of the running example and Table~\ref{tab:params} the parameters.
+
+\begin{algorithm}[!htbp]
+\caption{Encoder for one sample.}
+\label{alg:encoder}
+\begin{algorithmic}[1]
+\Require Coordinates $X$; channels $Y$, $B$ with names $n_k\in\mathcal{V}\cup\{\unk\}$ and states $c_k$, $k=1,\dots,K$
+\Ensure Node tokens $H\in\R^{N\times d}$
+\State $\hat X$, $L$ from the bounding box \Comment{Eq.~\eqref{eq:coord}}
+\State Draw $\bt_k\sim\mathcal{N}(0,I_{64})$; $\be_k=W_{\mathrm{name}}[n_k]+W_{\mathrm{state}}[c_k]+W_t\bt_k$ \Comment{Eq.~\eqref{eq:identity}}
+\For{each channel $k$}
+    \State $s_k$, $\zeta_k$; $v_{ik}=\operatorname{asinh}(y_{ik}/s_k)$; $\bz_{ik}=\MLP_v([\varphi(v_{ik}),\frac{1}{10}\log_{10}s_k,\zeta_k])$, $i\in P_k$ \Comment{Eqs.~\eqref{eq:scale}--\eqref{eq:valuetoken}}
+\EndFor
+\For{each node $i$ (in parallel)}
+    \State $Z_i=[\be_\varnothing;\bz_{i1}+\be_1;\dots;\bz_{iK}+\be_K]$, $M_i=[1,B_{i\cdot}]$ \Comment{Eq.~\eqref{eq:tokens}}
+    \State $\tilde Z_i=\mathrm{Block}(Z_i,Z_i,M_i)$ \Comment{Eq.~\eqref{eq:sab}}
+    \State $\ba_i=W_o[\MHA(\bq_1,\LN(\tilde Z_i),M_i),\MHA(\bq_2,\LN(\tilde Z_i),M_i)]+\mathbf{b}_o$ \Comment{Eq.~\eqref{eq:pool}}
+    \State $\bh_i=\ba_i+\MLP_p([\gamma(\hat\bx_i),\gamma(\frac{1}{3}\log_{10}L)])+\be_{\mathrm{static}}$ \Comment{Eq.~\eqref{eq:node}}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[!htbp]
+\caption{One training step (reconstruction).}
+\label{alg:train}
+\begin{algorithmic}[1]
+\Require Datasets $\mathcal{D}_1,\dots,\mathcal{D}_J$; batch size $b$; $p_{\mathrm{name}}$, $\lambda_s$
+\Ensure Updated parameters $\theta$
+\For{$j=1,\dots,b$}
+    \State Draw a dataset uniformly and a sample from it
+    \State Draw $\min(N,2{,}048)$ input nodes $I_{\mathrm{in}}$ and $512$ query nodes $I_q\subset I_{\mathrm{in}}$
+    \State Encoder names $n'_k$: $n_k$ replaced by $\unk$ w.p.\ $p_{\mathrm{name}}$
+    \State $H\gets$ Algorithm~\ref{alg:encoder} on $I_{\mathrm{in}}$ with the names $n'_k$; keep the tags $\bt_k$ and the scales $s_k$
+    \State Queries $(\hat\bx_i,n_k,c_k,\bt_k)$ for $i\in I_q$, $B_{ik}=1$; at most $2{,}048$ \Comment{true names}
+    \State $\hat v$ per query, $\log_{10}\hat s$ per channel $\gets$ decoder, Eq.~\eqref{eq:decoder}; targets $v_{ik}=\operatorname{asinh}(y_{ik}/s_k)$, $\log_{10}s_k$
+\EndFor
+\State $\theta\gets\mathrm{AdamW}(\theta,\nabla_\theta\mathcal{L})$ with $\mathcal{L}$ of Eq.~\eqref{eq:loss}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{arch_5_en.pdf}
+\caption{Flowchart of one training step (Algorithm~\ref{alg:train}).}
+\label{fig:trainflow}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Arrays of the running example (bracket, $N=5{,}002$, $K=6$, $d=128$); $Q$ is the number of queries, $Q=25{,}103$ when every present entry is reconstructed.}
+\label{tab:shapes}
+\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+Step & Array & Size \\
+\midrule
+Inputs (Table~\ref{tab:inputs}) & $\hat X$; $L$; $Y$, $B$ & $5{,}002\times3$; $1$; $5{,}002\times6$ \\
+Value encoding, Eq.~\eqref{eq:valuetoken} & input of $\MLP_v$ & $5{,}002\times6\times19$ (absent entries masked later) \\
+Value tokens & $\bz_{ik}$ & $5{,}002\times6\times128$ \\
+Identities, Eq.~\eqref{eq:identity} & $\be_k$ & $6\times128$ \\
+Channel attention, Eq.~\eqref{eq:sab} & $\tilde Z_i$, with $\be_\varnothing$; scores per head & $5{,}002\times7\times128$; $5{,}002\times7\times7$ \\
+Pooling, Eq.~\eqref{eq:pool} & 2 pooled vectors; $\ba_i$ & $5{,}002\times2\times128$; $5{,}002\times128$ \\
+Position, Eq.~\eqref{eq:node} & input of $\MLP_p$ & $5{,}002\times68$ \\
+Node tokens & $H$ & $5{,}002\times128$ \\
+Queries, Eq.~\eqref{eq:decoder} & input of $\MLP_q$; $\bq^{(0)}$ & $Q\times179$; $Q\times128$ \\
+Cross-attention & scores per head & $Q\times5{,}002$ \\
+Outputs & $\hat v$; $\log_{10}\hat s$ & $Q$; $6$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Parameters of the model ($d=128$, $n_h=4$, $|\mathcal{V}|=21$).}
+\label{tab:params}
+\small
+\begin{tabular}{@{}l l r@{}}
+\toprule
+Part & Component & Parameters \\
+\midrule
+\multirow{6}{*}{Encoder} & periodic frequencies $c$, Eq.~\eqref{eq:periodic} & 8 \\
+ & $\MLP_v$ (19--128--128) & 19,072 \\
+ & identity $W_{\mathrm{name}}$, $W_{\mathrm{state}}$, $W_t$ (shared with the decoder) & 11,520 \\
+ & channel self-attention block and $\be_\varnothing$ & 198,656 \\
+ & pooling queries, $\MHA$, $\LN$, $W_o$, $\mathbf{b}_o$ & 99,456 \\
+ & $\MLP_p$ (68--128--128) and $\be_{\mathrm{static}}$ & 25,472 \\
+\midrule
+\multirow{4}{*}{Decoder} & $\MLP_q$ (179--128--128) & 39,552 \\
+ & two cross-attention blocks & 397,056 \\
+ & $\LN$ and $\MLP_o$ (128--128--1) & 16,897 \\
+ & scale head $\MLP_s$ (256--128--1) & 33,025 \\
+\midrule
+Total & & 840,714 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ----------------------------------------------------------------------
+\subsection{Decoder for positions that were not encoded}\label{sec:interp}
+
+Trained with queries at encoded nodes, the decoder of Eq.~\eqref{eq:decoder} returns what the tokens hold at their own nodes. At any other position it would have to interpolate between tokens, and it does this poorly (Table~\ref{tab:limits}). Interpolating the \emph{decoded values} is the easier task: a moving least-squares fit \cite{lancaster1981mls,belytschko1994efg} does it without training and is accurate wherever a channel is smooth. With weights that depend on the distance alone, it fails where a channel jumps, as a support label does, and it depends on the choice of the polynomial where a channel has narrow peaks. Weights that also depend on the smoothness of the data reduce the oscillations and the smearing at a jump without training \cite{levin2025ddmls}, but the degree of the polynomial still has to be chosen. We therefore keep the trained decoder for the encoded nodes, call it the node decoder from here on, and add an interpolating decoder that reads its values at the encoded neighbors of the queried position, forms several fits, and lets a small network set the share of each and a correction.
+
+The ingredients are known. Central weighted essentially non-oscillatory (WENO) schemes combine polynomials of different degree with weights from an indicator of smoothness \cite{dumbser2017cweno}, and a network has been trained to correct the coefficients of a WENO scheme \cite{stevens2020wenonn}. A trained interpolator of scattered data predicts its correction from the residuals at the observed points \cite{ding2023hint}, and a graph network has been trained to correct an interpolant from coarse to fine nodes \cite{barwey2025srgnn}. We have not found them applied to the values of a trained decoder, with one network for all channels and datasets. Fig.~\ref{fig:interptrace} follows one position through the steps below, and Algorithm~\ref{alg:interp} lists them.
+
+\widefig[0.98\linewidth]{interp_1_en.pdf}{The interpolating decoder for one position of the bracket sample, node 3441, which was not encoded. Half of the nodes were encoded. Top: neighbors, values of the node decoder, candidates with their shares, and the result. In the figure, $x_q$ is the position $\hat\bx$, hidden nodes are nodes that were not encoded, ``previous'' is the node decoder read directly and ``new'' the interpolating decoder. Values without a unit are divided by $s_k$. Bottom: all nodes that were not encoded, read with the node decoder directly, with the polynomial of degree two alone and with the interpolating decoder.}{fig:interptrace}
+
+\paragraph{Neighbors and their values} A query is a position $\hat\bx$ and a channel $k$. Its neighbors are the $n=24$ nearest nodes among $I_{\mathrm{in}}\cap P_k$, the encoded nodes at which the channel is present; a channel defined on a part of the mesh is thus interpolated from that part only. In a model with several bodies, a displacement or a stress may jump from one body to the next although their nodes are close. Where the body of each node and of the position is known, for example as the connected component of the mesh, the search can be restricted to the body of the position, unless fewer than five of its encoded nodes have the channel. The training does not use this restriction; Section~\ref{sec:heldout} reports the results without and with it. The body label enters the search only and is not read by a network.
+
+The node decoder gives the value of the channel at each neighbor in units of the scale, $g_i=\sinh\hat v_k(\hat\bx_i)$ with $\hat v_k$ of Eq.~\eqref{eq:decoder}. The scale $s_k$ of the encoded nodes is stored and takes the place of the decoded scale $\hat s_k$ throughout this section. With $\rho_q$ the distance of the farthest neighbor and the relative positions $\bm{\xi}_i=(\hat\bx_i-\hat\bx)/\rho_q$, the neighbors are weighted by
+\begin{equation}
+  \omega_i=\frac{1}{Z}\,\frac{\exp(-4|\bm{\xi}_i|^2)}{|\bm{\xi}_i|^2+\varepsilon},\qquad \varepsilon=10^{-6},
+  \label{eq:mlsweight}
+\end{equation}
+where $Z$ normalizes the sum of the weights to one. As the position approaches a neighbor, the weight of this neighbor tends to one and the other weights tend to zero, up to the small $\varepsilon$, so that a fit with these weights passes through the values \cite{lancaster1981mls}.
+
+\paragraph{Candidates} A fit of degree $D$ is the weighted least-squares polynomial through the neighbors, evaluated at the position itself, where $\bm{\xi}=0$,
+\begin{equation}
+  p=c^\star_1,\qquad
+  \mathbf{c}^\star=\operatorname*{arg\,min}_{\mathbf{c}}\sum_i\omega_i\bigl(g_i-\mathbf{c}^{\!\top}\mathbf{m}_D(\bm{\xi}_i)\bigr)^2,
+  \label{eq:mls}
+\end{equation}
+with the monomials $\mathbf{m}_1=(1,x,y,z)$ and $\mathbf{m}_2=(\mathbf{m}_1,x^2,y^2,z^2,xy,yz,zx)$ of the components $x,y,z$ of the scaled relative position. The normal equations are scaled to a unit diagonal, to which $10^{-10}$ is added, so that they can also be solved for a two-dimensional sample, where the terms in $z$ vanish and do not affect $p$. Five candidates are formed:
+\begin{itemize}
+\item $p_1$ and $p_3$, the fits of degree one (through the 16 nearest neighbors) and two (through all 24);
+\item $p_2$ and $p_4$, the same two fits through the compressed values $\operatorname{asinh}(g_i/3)$, mapped back by $3\sinh(\cdot)$;
+\item $p_5=\sinh\hat v_k(\hat\bx)$, the node decoder queried at the position itself.
+\end{itemize}
+The fits through 16 neighbors use the distance of their own farthest neighbor and weights computed with it. Degree two is accurate for smooth channels, degree one is less prone to overshoot, and the fits of compressed values are less disturbed by a few large neighbors. Since $\sinh$ magnifies an overshoot, the compressed result is kept within the range of the neighbors, widened by half of that range on each side. With fewer than 12 neighbors the quadratic terms are dropped, and with fewer than five also the linear ones. The fits have no trained parameters.
+
+\paragraph{Shares and correction} At a position that was not encoded, the value of Eq.~\eqref{eq:decoder} is replaced by that of the interpolating decoder,
+\begin{equation}
+  \frac{\hat y_k(\hat\bx)}{s_k}=\sum_{m=1}^{5}\pi_m\,p_m+\tau\,(1-\lambda)\Bigl(\sum_i\alpha_i\,\eta_i+\beta\Bigr),
+  \qquad
+  \tau^2=\sum_i\omega_i r_i^2,\quad \lambda=\max_i\omega_i,
+  \label{eq:mixture}
+\end{equation}
+where $\omega_i$ are the weights over all 24 neighbors, $r_i$ is the residual of the fit $p_1$ at neighbor $i$ (zero for the neighbors that this fit does not use), $\tau$ the size of these residuals and $\eta_i=r_i/\tau$, clipped to $[-10,10]$. The shares $\pi_m$, which are positive and sum to one, and the numbers $\alpha_i$ and $\beta$ come from a small attention network. The correction is measured in units of $\tau$: it is small where the values at the neighbors are close to a linear function of the position, and it can be large only where they are not.
+
+The network reads one token per neighbor and one token for the query. The token of a neighbor is the sum of two MLPs, one of its relative position, its distance and its weight $\omega_i/\lambda$, the other of three residuals and of $\operatorname{asinh}(g_i/3)$: the residuals of $p_1$ and of $p_3$, both divided by $\tau$, and the residual of the degree-one fit of the compressed values, divided by its own weighted root mean square. The token of the query is an MLP of the differences $p_m-p_1$, $m=2,\dots,5$, in units of $\tau$, of the logarithms of the ratios of the sizes of the other two residuals to $\tau$ (that of the compressed values first converted to the units of $g_i$), of $\operatorname{asinh}(g_i/3)$ at the nearest neighbor and of $\lambda$. Each residual and each difference enters in three forms: clipped to $[-10,10]$, as a signed square root and as an $\operatorname{asinh}$. Two self-attention blocks, Eq.~\eqref{eq:block}, of width 96 with four heads follow; the hidden width of their MLP is 288, three times the width instead of four times. The query token then gives $\pi_1,\dots,\pi_5$ through a softmax and $\beta$, and the token of neighbor $i$ gives $\alpha_i$. The network has 218,695 parameters. It is given no name, state, tag or unit; the identity of the channel acts only through the values of the node decoder.
+
+\paragraph{Channels with few levels} A support label, a part number or a material constant takes only a few values in a sample, and a value between two of them has no meaning. If the values of a channel at the encoded nodes of a sample take at most eight distinct values, these levels are stored next to the scale. The values $g_i$ are then moved to their nearest level, the network and the fits read the moved values, and the result is moved to the nearest level that occurs among the neighbors. A value at an encoded node is moved to its nearest level as well. The rule looks at the values only: it needs no name and no training. It applies to every way of obtaining a value at a position described in this section, which we call a read-out: the node decoder queried directly, a single polynomial fit, and the interpolating decoder. The number eight is a choice. As the scale, the levels are known for the channels that are given to the encoder; a channel that a processor predicts has no stored levels.
+
+\paragraph{Properties} (i) As the position approaches an encoded node, the fits tend to the value of the node decoder there, $p_5$ is that value, and $\tau(1-\lambda)\to0$, so that the interpolating decoder agrees with the node decoder. Encoded nodes themselves are read with the node decoder, so that their error does not change, except in channels with stored levels, whose values are moved to the nearest level. (ii) Where the decoded values are linear in the position, $p_1$ and $p_3$ are exact and the correction vanishes; the mixture is then exact to the extent that the network gives its shares to them. (iii) The set of neighbors changes with the position. The farthest neighbor of a fit has a small weight, a factor $e^{-4}$ below that of the singular part, but not zero. The network reads the token of every neighbor whatever its weight, and the terms $\alpha_i\eta_i$ of the correction carry no weight $\omega_i$. The result can therefore have small jumps between nodes, where a neighbor enters or leaves the set. (iv) A peak that lies between the encoded nodes and leaves no trace in their values cannot be recovered.
+
+\begin{algorithm}[!htbp]
+\caption{Interpolating decoder for one query.}
+\label{alg:interp}
+\begin{algorithmic}[1]
+\Require Position $\hat\bx$, channel $k$; node tokens $H$ of $I_{\mathrm{in}}$; scale $s_k$; levels of $k$, if it has at most eight
+\Ensure $\hat y_k(\hat\bx)$
+\If{$\hat\bx=\hat\bx_i$ for an $i\in I_{\mathrm{in}}\cap P_k$ (of the same body, if the search is restricted)}
+    \State \Return $s_k\sinh\hat v_k(\hat\bx_i)$ of the node decoder, moved to the nearest level if $k$ has levels \Comment{Eq.~\eqref{eq:decoder}}
+\EndIf
+\State $i=1,\dots,n$: the $n=24$ nearest nodes of $I_{\mathrm{in}}\cap P_k$, in the body of $\hat\bx$ if the search is restricted
+\State $g_i=\sinh\hat v_k(\hat\bx_i)$ and $p_5=\sinh\hat v_k(\hat\bx)$ from the node decoder
+\If{$k$ has levels} move every $g_i$ to its nearest level \EndIf
+\State $\omega_i$; fits $p_1,\dots,p_4$ with their residuals \Comment{Eqs.~\eqref{eq:mlsweight}, \eqref{eq:mls}}
+\State $\tau$, $\lambda$, $\eta_i$ from $\omega_i$ and the residuals of $p_1$
+\State $\pi_1,\dots,\pi_5,\beta,\alpha_1,\dots,\alpha_n\gets$ attention network on $n+1$ tokens
+\State $\hat y\gets\sum_m\pi_mp_m+\tau(1-\lambda)(\sum_i\alpha_i\eta_i+\beta)$ \Comment{Eq.~\eqref{eq:mixture}}
+\If{$k$ has levels} move $\hat y$ to the nearest level among $g_1,\dots,g_n$ \EndIf
+\State \Return $s_k\,\hat y$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Training} The encoder and the node decoder are trained first, as in Section~\ref{sec:training}, and are then frozen; only the attention network is trained (Fig.~\ref{fig:interpflow}). For each item, a random share between $30\%$ and $90\%$ of its nodes, at most $8{,}192$, is encoded, and up to $128$ of the remaining nodes are drawn as positions, with at most $320$ queries over the channels present there. A channel with fewer than five encoded nodes is skipped. The body labels and the levels are not used in training: the neighbors are the nearest encoded nodes of all bodies, and the restriction to one body and the rule for channels with few levels are applied only when the trained network is used. The loss is the absolute error in units of the scale,
+\begin{equation}
+  \mathcal{L}_{\mathrm{int}}=\frac{1}{|\mathcal{C}|}\sum_{(j,k)\in\mathcal{C}}\frac{1}{|\mathcal{Q}_{jk}|}\sum_{\hat\bx\in\mathcal{Q}_{jk}}\frac{|\hat y_k(\hat\bx)-y_k(\hat\bx)|}{s_k},
+  \label{eq:lossint}
+\end{equation}
+where $\mathcal{C}$ are the pairs of an item $j$ of the batch and a channel $k$ and $\mathcal{Q}_{jk}$ the positions queried for them, so that a channel present on few nodes counts as much as one present everywhere. The last layers of the network start at zero: training starts from the mean of the five candidates without a correction. One network is trained for all datasets; as in Section~\ref{sec:training}, each item is drawn from a dataset chosen uniformly. The training takes $12{,}000$ steps with a batch of eight items and AdamW with a learning rate of $10^{-3}$, 200 warm-up steps, a cosine decay, a weight decay of $10^{-4}$ and gradient clipping at 1.
+
+\widefig{interp_2_en.pdf}{Training (A, B) and use (C) of the interpolating decoder. The numbered steps of B are those of one training step; steps 2 to 4 are also the read-out of Algorithm~\ref{alg:interp}. The new decoder is the interpolating decoder, and $x_q$ is the position $\hat\bx$.}{fig:interpflow}
+
+% ----------------------------------------------------------------------
+\subsection{Implementation and cost}\label{sec:impl}
+
+\paragraph{Batches} The items of a batch differ in $N$, $K$ and the number of queries $Q$. They are padded to the largest values in the batch, with a mask of the nodes and a mask of the queries in addition to $B$. A padded channel has $B_{ik}=0$ at every node and, by Proposition~\ref{prop:perm}, does not change $H$; a padded node is excluded from the cross-attention and from the mean $\bar\bh$ of the scale head; a padded query is excluded from the loss.
+
+\paragraph{Encoder} The value tokens are computed for all entries of $Y$ at once, the absent ones with $y_{ik}=0$, and the mask $M_i$ removes the absent ones afterwards. For the channel attention, every node is one sequence of $K+1$ tokens: the tokens of a batch of $b$ items are reshaped to $b\,N$ sequences, the padded nodes are dropped, and the sequences pass through the block and the pooling in chunks of $32{,}768$. A training batch of 16 items with $2{,}048$ nodes each gives at most $32{,}768$ sequences of at most 16 tokens. The cost of the encoder is proportional to $N(K+1)^2$, linear in the number of nodes, so that a mesh of any size is encoded in one pass; the $211{,}588$ nodes of the largest sample of ex2 are seven chunks.
+
+\paragraph{Decoder} A cross-attention block computes $Q\times N$ scores per head, and the cost of the decoder is proportional to $Q\,N$. In evaluation, the node tokens of the whole mesh are computed once, and the queries are processed in chunks of $16{,}384$, each of which attends to all $N$ node tokens. The reconstruction of all present entries of the bracket takes $Q=25{,}103$ queries, i.e., two chunks. Since $Q$ grows with $N$ when a whole field is reconstructed, the decoder, not the encoder, limits the size of the mesh; for this reason at most $20{,}000$ nodes are queried in the evaluation of Section~\ref{sec:setup}.
+
+\paragraph{Precision and time} The forward pass uses 16-bit mixed precision; the scales and the targets are computed in 32-bit precision before they enter the model. The training of Section~\ref{sec:setup}, $100{,}000$ steps on seven datasets, took 3.6~h on one NVIDIA RTX 3090 GPU.
+
+%======================================================================
+\section{Numerical examples}\label{sec:results}
+% ----------------------------------------------------------------------
+\subsection{Datasets}\label{sec:datasets}
+
+We use seven public structural datasets in the file format of \cite{lee2026himgn} (Table~\ref{tab:datasets}, Fig.~\ref{fig:gallery}). They cover 2D and 3D, static and incremental analyses, small and large deformation, and meshes of 727 to 211,588 nodes; computational fluid dynamics datasets are left out. Each dataset comes as a training file and a separate validation file; ex1 has a single validation sample.
+
+\paragraph{Copies between the files} We compared the training and the validation file of every dataset by the SHA-256 hash of the stored arrays of each sample. Six datasets share no sample. In the plasticity dataset ex9 \cite{li2023geofno}, rows 888 to 986 of the public file of 987 trajectories are copies of rows 0 to 98, inputs and outputs alike. All 87 validation trajectories were therefore also in the training file, which held 12 more repeated trajectories. We removed these 99 trajectories from the training file, which leaves 801 training and 87 validation trajectories without a common sample. The same copies place the last 80 rows of that file, its usual test set, among its first 900 rows, the usual training set. The loader repeats this check whenever the files are read.
+
+\paragraph{Increments} The analyses with several increments are cut into pairs of consecutive states, with the responses of state $n$ in the state $\cur$ and those of state $n+1$ in the state $\nxt$; the prescribed displacements of state $n+1$ are channels $\bar u$ with the state $\nxt$, defined on the driven nodes only. The supports, parts and loads are taken from the part numbers of the files.
+
+\begin{table}[!htbp]
+\centering
+\caption{Datasets. $N$: nodes of the sample shown in Fig.~\ref{fig:gallery} (ex2: largest sample); $K$: channels per sample; items: training / validation, an item being one static sample or one pair of consecutive states (ex9: after the removal of the copies). $\sigma$ of ex8 is the scalar stress stored in the dataset \cite{li2023geofno}.}
+\label{tab:datasets}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{2.3cm} r r >{\raggedleft\arraybackslash}p{1.7cm} Y@{}}
+\toprule
+Dataset & Analysis & $N$ & $K$ & Items & Channels (state) \\
+\midrule
+ex1 \cite{lee2026himgn} & 2D thermoelastic, static & 42,265 & 10 & 100 / 1 & part, fixed, $E$, $\nu$, $k$, $\alpha$ ($\none$); $q_n$, $u_x$, $u_y$, $\sigma_{\mathrm{vm}}$ ($\nxt$) \\
+ex2 \cite{lee2026himgn} & 3D contact, 50 increments & 211,588 & 15 & 2,500 / 250 & part, fixed, $E$, $\nu$; $u$, $\sigma_{\mathrm{vm}}$ ($\cur$); $\bar u$, $u$, $\sigma_{\mathrm{vm}}$ ($\nxt$) \\
+ex5 \cite{pfaff2021mesh} & 3D deforming plate & 1,200 & 12 & 39,900 / 7,980 & fixed; $u$, $\sigma_{\mathrm{vm}}$ ($\cur$); $\bar u$, $u$, $\sigma_{\mathrm{vm}}$ ($\nxt$) \\
+ex6 \cite{pfaff2021mesh} & 3D cloth (flag) & 1,579 & 12 & 39,900 / 7,980 & $u$ ($\prv$, $\cur$); $\bar u$, $u$ ($\nxt$) \\
+ex8 \cite{li2023geofno} & 2D elasticity & 972 & 1 & 1,000 / 200 & $\sigma$ ($\nxt$) \\
+ex9 \cite{li2023geofno} & 2D plasticity, 20 states & 3,131 & 5 & 15,219 / 1,653 & die profile; $u_x$, $u_y$ ($\cur$, $\nxt$) \\
+ex10 \cite{hong2024deepjeb} & 3D bracket, static & 5,002 & 6 & 1,697 / 423 & fixed; $F_z$, $u$, $\sigma_{\mathrm{vm}}$ ($\nxt$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.24\linewidth}\includegraphics[width=\linewidth]{gal_ex1.png}\caption{ex1}\end{subfigure}
+\begin{subfigure}{0.24\linewidth}\includegraphics[width=\linewidth]{gal_ex2.png}\caption{ex2}\end{subfigure}
+\begin{subfigure}{0.24\linewidth}\includegraphics[width=\linewidth]{gal_ex5.png}\caption{ex5}\end{subfigure}
+\begin{subfigure}{0.24\linewidth}\includegraphics[width=\linewidth]{gal_ex6.png}\caption{ex6}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.24\linewidth}\includegraphics[width=\linewidth]{gal_ex8.png}\caption{ex8}\end{subfigure}
+\begin{subfigure}{0.24\linewidth}\includegraphics[width=\linewidth]{gal_ex9.png}\caption{ex9}\end{subfigure}
+\begin{subfigure}{0.24\linewidth}\includegraphics[width=\linewidth]{gal_ex10.png}\caption{ex10}\end{subfigure}
+\caption{One validation sample of each dataset: von Mises stress (ex1, ex2 mid-plane section, ex5, ex10), the scalar stress of the dataset (ex8), $|u_\nxt-u_\cur|$ (ex6) and $|u|$ (ex9).}
+\label{fig:gallery}
+\end{figure}
+
+% ----------------------------------------------------------------------
+\subsection{Training}\label{sec:setup}
+
+One model is trained on all seven datasets for $100{,}000$ steps with a batch of 16 items, AdamW \cite{loshchilov2019adamw} with a learning rate of $3\times10^{-4}$, a weight decay of $0.01$, 500 warm-up steps and a cosine decay, gradient clipping at 1, and mixed precision, on one NVIDIA RTX 3090 GPU. For evaluation, every node of a validation item is encoded with the names of its channels, and every channel is queried at every node where it has a value, or at those of $20{,}000$ random nodes of a larger mesh, for at most 200 validation items per dataset, drawn at random (ex1 has one). The error of channel $k$ of an item is the relative $L_2$ error $\|\hat y_k-y_k\|/\|y_k\|$, averaged over the items, computed with the decoded scale $\hat s_k$ and with the input scale $s_k$; the baseline is the mean of the channel over the item. A channel that is zero everywhere in an item has no relative error and is left out for that item; \ResNzero{} of the \ResNall{} channels of the seven datasets are zero in every evaluated item, which leaves \ResNch{}. Items cut from one trajectory are not independent samples.
+
+Two further evaluations test what the reconstruction above does not. In the first, the names are replaced by $\unk$, in the encoder only or in the encoder and in the query, so that a channel is identified by its state and its tag alone. In the second, a random half of the nodes is left out of the input and the channels are queried at these nodes, so that the decoder has to interpolate; Section~\ref{sec:heldout} repeats this case with the interpolating decoder.
+
+% ----------------------------------------------------------------------
+\subsection{Reconstruction of seven datasets}\label{sec:recon}
+
+Table~\ref{tab:recon} gives the reconstruction error of every channel (\ResSource). With the input scale, the median relative error over the \ResNch{} channels is \ResMedianOracle{}, and \ResBeatOracle{} of \ResNch{} channels are below the baseline; with the decoded scale, the median is \ResMedian{}.
+
+Three observations follow from the table. First, with the input scale, \ResWithin{} of the \ResNch{} channels are reconstructed within $3\%$, and the largest error is that of \ResWorst{} ($\ResMaxOracle$), a prescribed displacement that is given at two nodes of the mesh only. The \ResNotBeat{} channels that are not below the baseline (\ResNotBeatList) are constant within an item, so that the mean reproduces them exactly; their errors are at most $\ResNotBeatMax$. Second, most of the error with the decoded scale comes from the scale: the median of $|\log_{10}\hat s_k-\log_{10}s_k|$ is $\ResMedScaleErr$, about $\ResMedScalePct\%$ in $s_k$, and it is largest for ex5 and ex6 (median $\ResScaleFive$ and $\ResScaleSix$), whose channels vary most in magnitude between items. Third, the largest meshes are the hardest: the displacements and stresses of ex2, with up to $211{,}588$ nodes, have errors between $\ResRespTwoMin$ and $\ResRespTwoMax$ with the input scale, against a median of $\ResRespOther$ for the displacements and stresses of the other datasets. The median over all channels of ex2 ($\ResMedTwo$) hides this, since its part, support and material channels are piecewise constant. Training encodes at most $2{,}048$ nodes of a sample, so that the decoder meets meshes of this size only at evaluation.
+
+\paragraph{Limits} Table~\ref{tab:limits} repeats the evaluation without names and at nodes that are not encoded. With the names removed from the encoder only, the median error over all channels rises from $\ResMedianOracle$ to $\ResModeEnc$; with the names removed from the query as well, to $\ResModeBoth$. The encoder accepts a channel without a name, but the model was trained with the name in every query, and the tag alone does not yet identify a channel. At nodes that are left out of the input the median error is $\ResModeOff$: trained with queries at encoded nodes only, the decoder returns the token of the queried node and does not interpolate between nodes. The same loss appears on the benchmark of Section~\ref{sec:ariadne}, where the relative $L_1$ error of the model trained on that benchmark alone rises from \OlbcNodeLin\,\% and \OlbcNodeRub\,\% at encoded nodes to \OlbcHeldLin\,\% and \OlbcHeldRub\,\% at nodes left out of the input (linear and rubber material, half of the nodes left out). The architecture admits both cases, since a query can carry $\unk$ and any position, but this model was not trained for them. For positions that were not encoded, the interpolating decoder removes most of the loss (Section~\ref{sec:heldout}); whether training removes the loss without names is not shown here (Section~\ref{sec:discussion}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Limits of the reconstruction: median relative $L_2$ error over the channels of each dataset, with the input scale $s_k$. Named: as in Table~\ref{tab:recon}. $\unk$: the name is removed from the encoder, or from the encoder and the query. Held out: half of the nodes are left out of the input and queried; a prescribed displacement on a few nodes, whose scale then comes from half of them, can have a very large error, which the median hides.}
+\label{tab:limits}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Dataset & Named & $\unk$, encoder & $\unk$, both & Held out \\
+\midrule
+\ResModesRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Reconstruction error on the validation files, with the names given and the queries at the encoded nodes: relative $L_2$ error with the decoded scale $\hat s_k$ and with the input scale $s_k$, the baseline of the mean of the channel over the item (Base.), and the error of the decoded scale, $|\log_{10}\hat s_k-\log_{10}s_k|$. In parentheses: number of items over which a channel is averaged (a range where channels that are zero in some items are left out for those items).}
+\label{tab:recon}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}[t]{@{}l r r r r@{}}
+\toprule
+Channel & $\hat s_k$ & $s_k$ & Base. & $|\Delta\log_{10}s|$ \\
+\midrule
+\ResRowsA
+\bottomrule
+\end{tabular}\hfill
+\begin{tabular}[t]{@{}l r r r r@{}}
+\toprule
+Channel & $\hat s_k$ & $s_k$ & Base. & $|\Delta\log_{10}s|$ \\
+\midrule
+\ResRowsB
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ----------------------------------------------------------------------
+\subsection{Values at nodes that were not encoded}\label{sec:heldout}
+
+The interpolating decoder of Section~\ref{sec:interp} was trained on the model of Section~\ref{sec:recon}, whose weights stay as they are. For the evaluation, a random half of the nodes of a validation item is encoded, and every channel is queried at the other half (at most $20{,}000$ nodes), for up to 40 items per dataset; ex1 has one. Channels that are zero or present at fewer than five encoded nodes are left out, which leaves \IntNch{}. The error is the relative $L_1$ error pooled over the items, Eq.~\eqref{eq:rell1}, with the scale $s_k$ computed from the encoded half and stored. In the median relative $L_2$ error, the measure of Table~\ref{tab:limits}, the node decoder queried directly has $\RlMedLtwoOld\%$, the interpolating decoder $\RlMedLtwoMix\%$ alone and $\RlMedLtwoNew\%$ with the two rules described below, and the node decoder at the encoded nodes $\RlMedLtwoEnc\%$ ($\RlMedLtwoEncLev\%$ with stored levels); Table~\ref{tab:limits} has more channels and more items.
+
+Table~\ref{tab:heldout} compares the node decoder queried directly with two read-outs that interpolate its values: the polynomial fit of degree two alone, $p_3$ of Eq.~\eqref{eq:mls}, which has no trained parameters, and the interpolating decoder with its network. Both are given without and with two rules of Section~\ref{sec:interp} that need no training: the stored levels, and the search for neighbors in the body of the queried node only. A body is a connected component of the mesh and is computed from the edges in the file; neither the encoder nor a decoder receives it. The rule acts in ex2 and ex5, which have two bodies (two of the 20 validation meshes of ex5 have a small third component). Two references are added: the fit $p_3$ through the \emph{true} values of the encoded nodes, which contains no error of the encoder--decoder, and the error of the node decoder at the encoded nodes themselves.
+
+\begin{table}[!htbp]
+\centering
+\caption{Relative $L_1$ error in percent at nodes that were not encoded (half of the nodes), mean over the channels (Ch.) of each dataset. Direct: node decoder queried at the node. Deg.~2: polynomial fit of degree two through the decoded values, without training. Network: interpolating decoder. With rules: with stored levels and with neighbors from the body of the queried node only. True values: the fit of degree two through the true values of the encoded nodes, without rules. Encoded: node decoder at the encoded nodes, without and with stored levels. \texttt{fixed} is the label of the supports, zero or one, present in \IntNfixed{} datasets. The last row holds the relative $L_2$ error, computed per item and averaged over the items, the channels and the datasets.}
+\label{tab:heldout}
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}l r r r r r r r r r r@{}}
+\toprule
+ & & & \multicolumn{5}{c}{Nodes not encoded} & \multicolumn{3}{c}{References} \\
+\cmidrule(lr){4-8}\cmidrule(l){9-11}
+ & & & & \multicolumn{2}{c}{Without rules} & \multicolumn{2}{c}{With rules} & True & \multicolumn{2}{c}{Encoded} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(l){10-11}
+Dataset & Items & Ch. & Direct & Deg.~2 & Network & Deg.~2 & Network & values & & Levels \\
+\midrule
+\IntRuleRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What each part contributes} Averaged over the datasets, the error falls from $\IntMeanOld\%$ to $\RlMixLevBody\%$, and it falls in all \RlBeatOld{} channels. Most of this gain needs no training. Interpolating the decoded values with one polynomial of degree two gives $\RlPoly\%$, the stored levels bring this to $\RlPolyLev\%$, and the search in one body to $\RlPolyLevBody\%$. With the network in place of the single polynomial, the three numbers are $\RlMix\%$, $\RlMixLev\%$ and $\RlMixLevBody\%$. The network is thus worth most without the rules, where it learns a part of what they state exactly; with them, it is better than the polynomial by more than $2\%$ of the error in \RlBeatPoly{} channels and nowhere worse by more than $2\%$. Most of what remains of its advantage is at the support label \texttt{fixed}: without this label the two means are $\RlPolyLevBodyNof\%$ for the polynomial and $\RlMixLevBodyNof\%$ for the network.
+
+\paragraph{Channels that jump} \RlNfew{} channels take at most eight values in an item: labels, part numbers, material constants and prescribed values. The rule finds them by their values. It is most useful for the support label \texttt{fixed}, which a polynomial smears and overshoots: its error lies between $\RlFixPolyMin\%$ and $\RlFixPolyMax\%$ with the polynomial, between $\RlFixOldMin\%$ and $\RlFixOldMax\%$ with the direct read-out and between $\RlFixMixMin\%$ and $\RlFixMixMax\%$ with the network, and with the levels it is between $\RlFixPolyLevMin\%$ and $\RlFixPolyLevMax\%$ with the polynomial and between $\RlFixMixLevMin\%$ and $\RlFixMixLevMax\%$ with the network. What remains is the position of the edge of the support between two encoded nodes. The rule also removes the error of these channels at the encoded nodes almost completely, and the mean error there falls from $\RlEnc\%$ to $\RlEncLev\%$. Moving least squares with weights that depend on the data \cite{levin2025ddmls} need no levels. In our tests, with degrees one and two, exponents of two and four and two values of the small constant in the weight, they gave means between $\RlDdMin\%$ and $\RlDdMax\%$, against $\RlPoly\%$ for the polynomial of degree two with weights that depend on the distance alone; without the label \texttt{fixed}, the range is $\RlDdNofMin\%$ to $\RlDdNofMax\%$ against $\RlPolyNof\%$.
+
+\paragraph{Several bodies} In ex5 a rigid actuator presses on a plate. Where the two bodies come close, the nearest nodes belong to both, and the displacement and the stress jump from one to the other. In a sample of 20 validation items, $25\%$ of the nodes that were not encoded have neighbors in the other body, and these nodes carry $88\%$ of the error of the displacement and $66\%$ of that of the von Mises stress when the polynomial is fitted through the true values. Most of the error of this fit has nothing to do with resolution. The network without the restriction has learned to discount a part of these neighbors ($\IntFiveNofNew\%$ without the label \texttt{fixed}, against $\IntFiveNofPoly\%$ for the polynomial). With the search in one body, the error of $u_x$ falls from $\IntFiveUxNew\%$ to $\IntFiveUxBody\%$ and that of the von Mises stress from $\IntFiveVmNew\%$ to $\IntFiveVmBody\%$, with the same network and without further training. The polynomial gains more from the restriction, and little of the advantage of the network remains. The body of the queried node has to be known for this: the body of the nearest encoded node is a poor substitute, because it is wrong exactly where the bodies touch. ex2 has two bodies as well, but only about $0.1\%$ of the nodes that were not encoded have mixed neighbors (at most $0.3\%$ in the items checked), and its error does not change.
+
+\paragraph{What limits the result} In \RlNearNode{} of the \RlNmany{} channels that take more than eight values, the error with both rules is within $25\%$ of the error at the encoded nodes: there, the reconstruction of the encoded nodes is the limit, not the interpolation. In \RlFewExact{} of the \RlNfew{} channels with few levels, both errors are below $0.01\%$. In ex8 the node decoder is accurate to $\IntEightNode\%$, but the fit through the true values has an error of $\IntEightTrue\%$ as well: the encoded half of its 972 nodes is too coarse for a local polynomial of the stress. The von Mises stress of ex10 behaves in the same way ($\IntTenVmNew\%$ against $\IntTenVmTrue\%$ through the true values). The fit through the true values is not a lower bound for every read-out: in \RlBeatTrue{} channels, mainly the label and the channels of ex5, the network is better than this reference even without the rules. In ex8, however, none of our variants is clearly better than it ($\IntEightTok\%$ at best).
+
+\paragraph{Variants and caveats} Three further variants were trained in the same run and evaluated without the rules on the same validation items, on which the variant was chosen. The first replaces the five candidates by a single fit of degree one through 16 neighbors, with a learned correction; its mean error is $\IntMeanDegOneHead\%$ ($\IntNofDegOneHead\%$ without the label). The other two keep the mixture and are close to the $\IntMeanNew\%$ of the decoder used here: without the node decoder as fifth candidate the mean error is $\IntMeanNoDir\%$, and with the node tokens of the neighbors and the identity of the channel as further inputs it is $\IntMeanTok\%$. These two differences are too small to rank the variants with one training run each; we use the variant without node tokens. The direct read-out is a weak reference, because its model was never trained with queries at nodes that were left out. The numbers come from one encoder--decoder and one training run, and the validation items are not all independent: the 40 items of ex2 are increments of 5 simulations, and those of ex5 and of ex6 are increments of 20 simulations.
+
+\paragraph{Check on other validation items} The two rules were found while we looked at the errors on these validation items. We therefore repeated the evaluation on 40 other validation items per dataset, with the same weights and the same rules; ex1 has only one item and is left out, which leaves 44 channels. Over the six datasets, the mean error of the interpolating decoder with the rules is $2.98\%$ on the items used before and $3.11\%$ on the other items. The polynomial of degree two with the rules has $3.32\%$ and $3.45\%$, the interpolating decoder without the rules $3.85\%$ and $3.95\%$, and the direct read-out $14.08\%$ and $14.52\%$. On the other items, the interpolating decoder with the rules is again better than the direct read-out in all 44 channels, and in no channel worse than the polynomial with the rules by more than $2\%$ of the error. For ex8, ex9 and ex10 the other items come from 40 simulations each that were not used before. For ex2, ex5 and ex6 they are other increments of the same validation simulations, because these datasets have only 5, 20 and 20 of them. The levels are thus confirmed on new simulations (ex10: $6.24\%$ without and $5.53\%$ with the rules), but the search in one body, which acts in ex2 and ex5 only, is confirmed on new increments alone.
+
+% ----------------------------------------------------------------------
+\subsection{Comparison with Ariadne}\label{sec:ariadne}
+
+Ariadne \cite{lingsch2026ariadne} is a tokenizer of physical fields with one set of weights for grids, meshes and point clouds, and the closest work to ours. We compare on its elasticity benchmark, built on the data of \cite{mousavi2026olbc}: a square plate with holes on one fixed mesh of $15{,}074$ nodes, with eight random boundary segments per sample, and the fields $u_x$, $u_y$, $\sigma_{xx}$, $\sigma_{xy}$, $\sigma_{yy}$. The linear set joins two linear-elastic materials (steel and bone, $2\times8{,}192$ training and $2\times256$ test samples); the rubber set is a compressible Neo-Hookean material at finite strain ($8{,}093$ training and $251$ test samples, after Ariadne's exclusion of samples with stresses above $1{,}000$). We use Ariadne's splits and metric, the relative $L_1$ error per field, pooled over the test samples and nodes in physical units,
+\begin{equation}
+  e_{L_1}=100\,\frac{\sum|\hat y-y|}{\sum|y|}\ \%,
+  \label{eq:rell1}
+\end{equation}
+averaged over the five fields; a field with non-finite values in a sample is left out for that sample, as in the released code of \cite{lingsch2026ariadne}.
+
+Our models are trained from scratch on the two training sets together, the five fields of a sample being five channels with the state $\nxt$. Three models are compared. The first is the model of Section~\ref{sec:method}, whose node tokens hold $128$ numbers per node and whose decoder attends to all node tokens; the second is its bottleneck variant, Eq.~\eqref{eq:bottleneck}, with $r=4$, whose latent of $4\times15{,}074$ numbers is of the order of Ariadne's continuous latent. Both were trained for $40{,}000$ updates with all $15{,}074$ nodes encoded; one bone training sample (index 7016) was left out of these two runs because of a download error, which leaves them $16{,}383$ linear training samples. Ariadne's discrete tokens are smaller: on this mesh, $1{,}145$ tokens of 23 bits per field and sample, 1.75 bits per node and field. The numbers of Ariadne are those reported in \cite{lingsch2026ariadne}; we reproduced the pretrained model with the released code and weights (\OlbcRepro).
+
+The third model is a variant that we test on this benchmark only; it is not the model of Section~\ref{sec:method}, from which it differs in five points. (i)~The decoder attends to the $k=8$ node tokens nearest to the query position instead of all node tokens, and an embedding of the relative position $(\mathbf{x}_i-\mathbf{x}_q)/\rho_q$ is added to each of them, an MLP of its Fourier features, Eq.~\eqref{eq:fourier}, where $\rho_q$ is the distance from the query to its eighth neighbor. (ii)~Of the $1{,}024$ query nodes of a training sample, $256$ are left out of the encoder input, so that a quarter of the queries lie between encoded nodes. (iii)~The loss has an additional term, the mean over the samples and channels of $\sum_q w_q|\hat v_q-v_q|/\sum_q w_q$ with $w_q=\cosh v_q$, which follows the metric of Eq.~\eqref{eq:rell1} to first order, since $|\hat y-y|\approx s_k\cosh(v)\,|\hat v-v|$. (iv)~The scale of a channel is its mean absolute value instead of its root mean square, Eq.~\eqref{eq:scale}: a stress field with a peak on a few nodes has a root mean square of more than $100$ times its mean absolute value in some samples of the rubber set, which moves most values of the channel toward zero in $v$. (v)~The scale enters the value tokenizer through Fourier features of $\log_{10}s_k$, and no name is replaced by $\unk$ during training. This model has 0.87 million parameters and was trained for $30{,}000$ updates.
+
+Table~\ref{tab:ariadne} gives the errors, Table~\ref{tab:ariadne_fields} the errors per field, and Fig.~\ref{fig:olbc_recon} one sample of each set. With the decoder that attends to all tokens, the error is $2.0$ times that of the pretrained Ariadne on the linear set and $1.2$ times on the rubber set, and with the bottleneck $r=4$, $4.7$ and $2.9$ times. The third model has errors of $0.54\,\%$ and $0.93\,\%$, below those of the pretrained Ariadne ($1.24$ and $3.82$), of its latents before quantization ($1.07$ and $3.66$) and of the fine-tuned Ariadne ($0.971$ on 32 samples and $3.11$). The gain is in the stresses: on the linear set all five fields have errors between $0.50\,\%$ and $0.58\,\%$, where Ariadne has $0.39$ and $0.40$ on the displacements and $1.6$ to $2.1$ on the stresses, and on the rubber set the stress errors are $0.8$ to $1.6$ against $2.9$ to $7.9$; the displacements remain more accurate in Ariadne on both sets. To separate the changes, we trained short runs of $6{,}000$ updates in which the decoder reads the token of the queried node only: the relative term lowered the error from $2.70$ and $8.23$ to $1.88$ and $5.56$ (linear and rubber), and the mean absolute scale lowered it further to $1.71$ and $3.09$. With the encoder kept at its random initialization and only the decoder trained for the same $6{,}000$ updates, the errors of the last of these runs become $90.7\,\%$ and $87.8\,\%$: the low error at encoded nodes depends on the training of the encoder and is not reached by the decoder alone. These short runs are not comparable with the rows of Table~\ref{tab:ariadne}.
+
+These errors are measured at encoded nodes, where a query can be answered from the token of its own node, which holds $128$ numbers for five values. They show how exactly one node token keeps the channels of its node, and they are not a result on compression. Table~\ref{tab:ariadne_more} therefore gives the error at nodes that are left out of the input. For the third model it is $3.31\,\%$ and $5.91\,\%$, against $9.21$ and $13.46$ for the decoder that attends to all tokens: about $1.0\,\%$ on the displacements, $4.4$ to $5.7$ on the stresses of the linear set and $6.5$ to $10.7$ on those of the rubber set. Linear interpolation on the triangulation of the encoded half of the nodes gives $1.58\,\%$ and $6.75\,\%$ on random halves drawn in the same way, and the value of the nearest encoded node gives $6.08$ and $9.85$. The decoder is thus better than the nearest node on both sets; against linear interpolation it is worse on the linear set and better on the rubber set, where the stresses $\sigma_{xx}$ and $\sigma_{yy}$ have sharp peaks (linear interpolation: $13.8\,\%$ and $14.9\,\%$; decoder: $10.3\,\%$ and $10.7\,\%$). On the displacements, which are smooth, linear interpolation has an error below $0.1\,\%$ on both sets and the decoder about $1\,\%$: reading neighboring tokens with relative positions removes most of the loss at held-out nodes, but for a smooth field the model has not learned to interpolate as well as a linear rule. The scale head of the third model is also worse than that of the first: with the decoded scale in place of the stored one, its error is $22\,\%$ and $21\,\%$ (first model: $5.7$ and $8.0$). In the short runs the scale term of the loss ended about twice as large with the relative term as without it ($0.033$ against $0.018$). A larger weight of the scale term does not restore the scale head: with the weight raised from $0.1$ to $1$ and to $5$ in the short runs, the error with the decoded scale fell from $33\,\%$ and $30\,\%$ only to $20\,\%$ and $20\,\%$ and to $19\,\%$ and $17\,\%$, while the error with the stored scale rose from $1.71\,\%$ and $3.09\,\%$ to $2.01$ and $3.38$ and to $2.91$ and $4.34$. The decoded scale of this model changes by less than $0.012$ in $\log_{10}s$ when the encoded nodes or the random tags are drawn again, against an error of $0.10$: the error is systematic, and the scale of a channel is not well represented in these node tokens.
+
+\begin{table}[!htbp]
+\centering
+\caption{Reconstruction on Ariadne's elasticity benchmark: mean relative $L_1$ error, Eq.~\eqref{eq:rell1}, in \%, on the full test splits ($512$ and $251$ samples). Latent: what is kept per sample. Ariadne rows from \cite{lingsch2026ariadne}, Tables 1 and 22; $^{a}$ on 32 test samples, so that it cannot be ranked against the other numbers of its column.}
+\label{tab:ariadne}
+\small
+\begin{tabularx}{\textwidth}{@{}Y >{\raggedright\arraybackslash}p{4.2cm} r r r@{}}
+\toprule
+Method & Latent per sample & Param. & Linear & Rubber \\
+\midrule
+Ariadne, pretrained on 22 datasets & $1{,}145$ tokens $\times$ 23 bit per field & 14.3 M & 1.24 & 3.82 \\
+Ariadne, latents before quantization & as above, continuous & 14.3 M & 1.07 & 3.66 \\
+Ariadne, fine-tuned 10k steps & $1{,}145$ tokens $\times$ 23 bit per field & 14.3 M & 0.971$^{a}$ & 3.11 \\
+Supernode Perceiver (from \cite{lingsch2026ariadne}) & & & 1.85 & 4.57 \\
+\midrule
+\OlbcRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Relative $L_1$ error per field (\%) on the elasticity benchmark: the reproduced pretrained Ariadne and our models (input scale).}
+\label{tab:ariadne_fields}
+\small
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+Model, set & $u_x$ & $u_y$ & $\sigma_{xx}$ & $\sigma_{xy}$ & $\sigma_{yy}$ \\
+\midrule
+\OlbcFields
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{olbc_recon_en.png}
+\caption{Reconstruction of the first test sample of the steel set ($u_x$, $\sigma_{xx}$) and of the rubber set ($\sigma_{yy}$) at the encoded nodes: truth, the reproduced pretrained Ariadne, and our models with the decoder that attends to all node tokens and to the 8 nearest node tokens. The error maps of a field share one color scale; the number is the relative $L_1$ error of the field in this sample.}
+\label{fig:olbc_recon}
+\end{figure}
+
+Table~\ref{tab:ariadne_more} holds three measures on the same test splits: the relative $L_2$ error, $100\sqrt{\sum(\hat y-y)^2/\sum y^2}$~\%, pooled and averaged as Eq.~\eqref{eq:rell1}; the relative $L_1$ error over the 1\,\% of the nodes with the largest $|y|$ of every sample and field; and the relative $L_1$ error at nodes that are left out of the input, with one half of the nodes of a sample encoded and the other half queried. In the relative $L_2$ error, which the largest values dominate, the third model has $1.73\,\%$ and $15.0\,\%$ at encoded nodes, against $9.14$ and $54.2$ for the reproduced Ariadne.
+
+\begin{table}[!htbp]
+\centering
+\caption{Further measures on the elasticity benchmark (\%, input scale; linear / rubber). Peaks: relative $L_1$ error over the 1\,\% largest $|y|$ per sample and field. Held-out nodes: relative $L_1$ error at the half of the nodes that is not encoded. Linear interpolation and nearest encoded node: the values at the held-out nodes taken from the encoded half without a model. --: not evaluated.}
+\label{tab:ariadne_more}
+\small
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+ & \multicolumn{2}{c}{Relative $L_2$} & \multicolumn{2}{c}{Peaks} & \multicolumn{2}{c}{Held-out nodes} \\
+Model & Linear & Rubber & Linear & Rubber & Linear & Rubber \\
+\midrule
+\OlbcExtra
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The interpolating decoder on this benchmark} The error at held-out nodes can be lowered without changing the third model. We trained the interpolating decoder of Section~\ref{sec:interp} on top of it, with the weights of the model frozen, for $6{,}000$ updates on the training samples of the linear set alone, and a second time for $12{,}000$ updates on the training samples of both sets. The other settings are those of Section~\ref{sec:interp}, except that the number of encoded nodes is not limited to $8{,}192$: between $30\%$ and $90\%$ of the $15{,}074$ nodes are encoded. Table~\ref{tab:olbc_interp} gives the error at the half of the nodes that is not encoded; the two rules of Section~\ref{sec:interp} are not used. The halves are drawn anew, so that the rows of the direct read-out and of the linear interpolation of the true values differ from Table~\ref{tab:ariadne_more}, on the rubber set by more than on the linear set because few samples with sharp peaks carry a large part of the pooled error. On the linear set, the decoder lowers the error from $\OiLinDirectL\%$ to $\OiLinMixL\%$. A polynomial of degree two through the decoded values reaches $\OiLinPolyL\%$ without training, and $\OiLinPolyAsL\%$ when it is fitted to the compressed values. On the rubber set, which this decoder did not see in training, its error is $\OiLinMixR\%$, below the direct read-out ($\OiLinDirectR\%$) and the polynomial of degree two ($\OiLinPolyR\%$), but above the fit to the compressed values ($\OiLinPolyAsR\%$): trained without peaks as sharp as those of the rubber set, the network is not better there than a fixed choice of this candidate. Trained on both sets, it has errors of $\OiBothMixL\%$ and $\OiBothMixR\%$, on the rubber set below all other rows of Table~\ref{tab:olbc_interp} that start from the decoded values, and on the linear set slightly above the decoder trained on that set alone.
+
+For $24$ evenly spaced test samples per set, we also encoded the same halves of the nodes with the pretrained Ariadne, with its released code and weights, and decoded at the other half. Its error there is $\OiAriOffL\%$ and $\OiAriOffR\%$, that of our decoder on the same nodes $\OiLinMixLSub\%$ and $\OiLinMixRSub\%$ when it is trained on the linear set, and $\OiBothMixLSub\%$ and $\OiBothMixRSub\%$ when it is trained on both. The pooled error of the rubber set says little here, because one of the $24$ samples carries more than $70\%$ of the error of $\sigma_{xx}$ and $\sigma_{yy}$ for both methods. We therefore also compare the samples one by one: the median over the samples, averaged over the fields, is $\OiAriMedL\%$ and $\OiAriMedR\%$ for Ariadne and $\OiBothMedL\%$ and $\OiBothMedR\%$ for our decoder trained on both sets, and the error of our decoder is lower in $\OiBothWinL$ of the $\OiPairsL$ pairs of a sample and a field with finite values on the linear set and in $\OiBothWinR$ of the $\OiPairsR$ on the rubber set. The setting favors our model: a random half of the nodes is an irregular spacing on which Ariadne was not trained, it leaves Ariadne $\OiAriTokL$ instead of $1{,}145$ tokens of 23 bits per field, and our node tokens hold $128$ numbers for each encoded node.
+
+\begin{table}[!htbp]
+\centering
+\caption{Relative $L_1$ error (\%) at the half of the nodes that is not encoded, elasticity benchmark, input scale. All: full test splits ($512$ and $251$ samples). 24 samples: evenly spaced test samples with the same halves of the nodes for all methods. The five rows between the two inner rules use the third model with frozen weights. Interpolating decoder: trained on the linear set or on both sets. Last three rows: references; the last two of them are errors at the encoded half of the nodes. --: not evaluated.}
+\label{tab:olbc_interp}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+ & \multicolumn{2}{c}{All} & \multicolumn{2}{c}{24 samples} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Read-out & Linear & Rubber & Linear & Rubber \\
+\midrule
+\OiRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The comparison with Ariadne has four limits. First, Ariadne compresses, and the node tokens of our models expand the data: $128$ numbers per node for five values. Only the bottleneck variant keeps less than it receives, its latent is continuous, not discrete, and its error is the largest of the table. Second, Ariadne tokenizes every field separately, whereas our encoder merges the five fields of a node, so that it can use the relation between displacements and stresses. Third, the pretrained Ariadne is one model for 22 datasets, among them the two sets of this benchmark, whereas ours are trained on this benchmark only; the fine-tuned Ariadne is the closer reference, and its error on the linear set is reported on 32 test samples. Fourth, our models keep the five channel scales of a sample besides the latent, whereas Ariadne stores the amplitude in its tokens.
+
+%======================================================================
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{What reconstruction shows} The encoder acts on each node separately, so that a node token can hold the channels of its own node, and the decoder can return a channel at a node by reading the token of that node. Reconstruction thus tests whether one token of fixed size keeps all channels of every dataset, across scales from $10^{-6}$~m to $10^{8}$~Pa and across 1 to 15 channels; it does not test whether the model has learned physics. The bottleneck variant keeps fewer numbers per node than the five fields of a node. It can reconstruct them where the fields of a node are related to each other or where the decoder reads the tokens of neighboring nodes; the present experiments do not separate the two.
+
+\paragraph{Scale} With the input scale, the relative error of a channel is the error of the decoded shape; with the decoded scale, the error of $\hat s_k$ adds to it, and an error of $0.04$ in $\log_{10}s$ already changes every value of the channel by about $10\%$. In reconstruction the scale is known and costs $K$ numbers per sample. In a forward prediction it is not, and the scale head is the part of the decoder that a processor will have to support.
+
+\paragraph{Number of nodes and positions between nodes} Training encodes at most $2{,}048$ nodes per sample and evaluation all nodes, up to $211{,}588$. The decoder attends to all node tokens and has to find the token of the queried node among them, which becomes harder as the mesh grows; the response channels of the largest meshes have the largest errors (Section~\ref{sec:recon}). On the elasticity benchmark, training and evaluation use all nodes. A query is a point, so that the decoder can be asked at any position, but the error at nodes that are left out of the input (Table~\ref{tab:limits}) shows that a decoder trained with queries at encoded nodes only does not interpolate. We see two kinds of remedy. The first is a read-out that interpolates decoded values: the interpolating decoder of Section~\ref{sec:interp} leaves the trained model as it is and brings the mean relative $L_1$ error on the seven datasets from $\IntMeanOld\%$ to $\RlMixLevBody\%$ (Table~\ref{tab:heldout}); a polynomial fit with the same stored levels and the same search in one body, but without a network, reaches $\RlPolyLevBody\%$. The second changes the decoder and its training: queries at held-out nodes during training, and a decoder that reads the nearest node tokens with their relative positions, as in the mesh-agnostic solver MAgNet \cite{boussif2022magnet}. On the elasticity benchmark, the variant of Section~\ref{sec:ariadne}, which has both and three further changes, lowers the error at nodes left out of the input by a factor of two to three (Table~\ref{tab:ariadne_more}): below the value of the nearest encoded node on both sets, below linear interpolation between the encoded nodes on the rubber set, and above it on the linear set. On the seven datasets, a first model with the two changes, trained for $30{,}000$ steps instead of $100{,}000$ and evaluated on at most 30 items per dataset instead of 200, has, with the input scale, a median relative $L_2$ error of $4.6\%$ over the channels at nodes left out of the input, against $14.6\%$ for the model of Section~\ref{sec:recon}, and is worse at the encoded nodes ($3.0\%$ against $2.2\%$). With the decoded scale, this advantage almost disappears: the median at the nodes left out is $18.7\%$ for this first model and $19.1\%$ for the model of Section~\ref{sec:recon}, because the first model decodes the scale less accurately. The two runs differ in length and in the items, so that this is an indication, not a comparison. A field that jumps between two nodes at the same position, as across a contact interface, cannot be returned by a query of position alone.
+
+\paragraph{Scope} The representation accepts any dataset of nodal values, and a new quantity is added by one row of $W_{\mathrm{name}}$, which then has to be trained on samples that contain it. A channel without a name is tokenized like any other, but its reconstruction requires that the tag identify it in the query, which the present training, with the name in every query, does not teach (Table~\ref{tab:limits}); replacing the name by $\unk$ in the encoder and in the query during training is the remedy to be tested. A channel that is absent from the input can be requested only by a name seen in training, and a quantity seen neither in the input nor in training cannot be predicted without solved examples \cite{casenave2026physicl}. Conditions that relate nodes and inputs given as curves are outside the representation. The prediction of responses that are not in the input requires a processor between encoder and decoder, trained by masked prediction, which is the next step of this work.
+
+%======================================================================
+\section{Conclusions}\label{sec:conclusion}
+
+We proposed an encoder--decoder for structural analysis data with arbitrary channels on arbitrary meshes. All quantities of a sample are channels of nodal values with a Boolean mask; a value tokenizer that reads no name turns every value into a token; the identity of the channel, given by its name, its state and a random tag, is added afterwards; and the channels of each node are merged into one node token by attention, invariant to their order. A decoder of two cross-attention blocks returns a channel at a queried position, requested by name and state. One model with 0.84 million parameters was trained by reconstruction on seven structural datasets with different dimensions, meshes and channels; queried at the encoded nodes with the names given, it reconstructs \ResWithin{} of their \ResNch{} channels within $3\%$ when the channel scale is given, and the scale it decodes itself has a median error of about $\ResMedScalePct\%$. Without names the median error is $\ResModeBothPct\%$, and at nodes that are not encoded $\ResModeOffPct\%$: the architecture admits both cases, but the present training does not cover them. For the second case, an interpolating decoder of 0.22 million parameters, which mixes polynomial fits through the decoded values of the encoded neighbors and is trained on top of the frozen model, lowers the mean relative $L_1$ error from $\IntMeanOld\%$ to $\RlMixLevBody\%$; at the encoded nodes it is $\RlEncLev\%$. Most of this gain needs no training: it comes from interpolating the decoded values, from storing the levels of channels that take only a few values, and from searching neighbors in one body only. A polynomial of degree two with the same rules reaches $\RlPolyLevBody\%$; what the network adds to it is mostly at the label of the supports. On Ariadne's elasticity benchmark, the model as described has about twice the relative $L_1$ error of the pretrained Ariadne on the linear set ($2.45\,\%$ against $1.24\,\%$). A variant tested on this benchmark only, with a decoder that reads the nearest node tokens, a relative term in the loss and the mean absolute value as channel scale, reaches $0.54\,\%$ and $0.93\,\%$ on the linear and rubber sets at encoded nodes, below Ariadne ($1.24\,\%$ and $3.82\,\%$), with node tokens that are larger than the data where Ariadne compresses. At the half of the nodes that is not encoded, the median error over 24 test samples of each set is $\OiBothMedL\%$ and $\OiBothMedR\%$ with the interpolating decoder trained on this benchmark, against $\OiAriMedL\%$ and $\OiAriMedR\%$ for Ariadne. This setting favors our model, because Ariadne was not trained on random halves of the nodes and has only about half of its usual tokens there. The processor that predicts unknown responses from the node tokens is left to future work.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+The seven structural datasets are public (Table~\ref{tab:datasets}) and were converted to the file format of \cite{lee2026himgn}; the training trajectories of ex9 that were removed as copies are identified in Section~\ref{sec:datasets}. The elasticity benchmark is public \cite{mousavi2026olbc,lingsch2026ariadne}.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

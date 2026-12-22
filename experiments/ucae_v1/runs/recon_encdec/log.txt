@@ -1,0 +1,324 @@
+step 200 loss_v 0.3369 loss_logs 6.6819 lr 1.21e-04 21s
+step 400 loss_v 0.2385 loss_logs 1.3011 lr 2.40e-04 41s
+step 600 loss_v 0.1725 loss_logs 0.3565 lr 3.00e-04 62s
+step 800 loss_v 0.1478 loss_logs 0.3210 lr 2.99e-04 85s
+step 1000 loss_v 0.1299 loss_logs 0.2517 lr 2.99e-04 106s
+step 1200 loss_v 0.1153 loss_logs 0.3101 lr 2.99e-04 128s
+step 1400 loss_v 0.1107 loss_logs 0.2028 lr 2.98e-04 147s
+step 1600 loss_v 0.0970 loss_logs 0.2157 lr 2.98e-04 166s
+step 1800 loss_v 0.0894 loss_logs 0.1498 lr 2.97e-04 185s
+step 2000 loss_v 0.0791 loss_logs 0.1504 lr 2.97e-04 204s
+step 2200 loss_v 0.0718 loss_logs 0.1715 lr 2.96e-04 223s
+step 2400 loss_v 0.0639 loss_logs 0.1287 lr 2.95e-04 241s
+step 2600 loss_v 0.0532 loss_logs 0.1346 lr 2.94e-04 261s
+step 2800 loss_v 0.0465 loss_logs 0.1621 lr 2.94e-04 282s
+step 3000 loss_v 0.0406 loss_logs 0.1236 lr 2.93e-04 302s
+step 3200 loss_v 0.0354 loss_logs 0.1129 lr 2.92e-04 321s
+step 3400 loss_v 0.0316 loss_logs 0.1116 lr 2.91e-04 339s
+step 3600 loss_v 0.0294 loss_logs 0.1197 lr 2.89e-04 358s
+step 3800 loss_v 0.0260 loss_logs 0.1059 lr 2.88e-04 379s
+step 4000 loss_v 0.0251 loss_logs 0.1006 lr 2.87e-04 398s
+step 4200 loss_v 0.0222 loss_logs 0.0933 lr 2.86e-04 417s
+step 4400 loss_v 0.0211 loss_logs 0.0828 lr 2.84e-04 436s
+step 4600 loss_v 0.0195 loss_logs 0.0770 lr 2.83e-04 454s
+step 4800 loss_v 0.0187 loss_logs 0.0702 lr 2.81e-04 473s
+step 5000 loss_v 0.0173 loss_logs 0.0836 lr 2.80e-04 492s
+eval step 5000
+  ex1                    part_id            relL2 0.2538  (true scale 0.2258)  sample_mean 0.3109  |dlog10 s| 0.051  n=10
+  ex1                    fixed              relL2 0.6892  (true scale 0.6425)  sample_mean 0.9971  |dlog10 s| 0.105  n=10
+  ex1                    u_x(next)          relL2 0.2391  (true scale 0.0904)  sample_mean 0.5528  |dlog10 s| 0.114  n=10
+  ex1                    u_y(next)          relL2 0.2708  (true scale 0.1397)  sample_mean 0.9991  |dlog10 s| 0.111  n=10
+  ex1                    von_mises(next)    relL2 0.3930  (true scale 0.2320)  sample_mean 0.6365  |dlog10 s| 0.093  n=10
+  ex5                    fixed              relL2 0.4452  (true scale 0.3948)  sample_mean 0.9646  |dlog10 s| 0.132  n=30
+  ex5                    u_x(cur)           relL2 0.6312  (true scale 0.2287)  sample_mean 0.8402  |dlog10 s| 0.345  n=29
+  ex5                    u_y(cur)           relL2 0.7250  (true scale 0.3452)  sample_mean 0.9704  |dlog10 s| 0.224  n=29
+  ex5                    u_z(cur)           relL2 0.4921  (true scale 0.2659)  sample_mean 0.8000  |dlog10 s| 0.236  n=29
+  ex5                    von_mises(cur)     relL2 0.7084  (true scale 0.3077)  sample_mean 0.6878  |dlog10 s| 0.259  n=29
+  ex5                    ubar_z(next)       relL2 1.4007  (true scale 0.1292)  sample_mean 0.0000  |dlog10 s| 0.308  n=16
+  ex5                    u_x(next)          relL2 0.6370  (true scale 0.2289)  sample_mean 0.8334  |dlog10 s| 0.354  n=30
+  ex5                    u_y(next)          relL2 2.2482  (true scale 0.3405)  sample_mean 0.9708  |dlog10 s| 0.291  n=30
+  ex5                    u_z(next)          relL2 0.4491  (true scale 0.2810)  sample_mean 0.8036  |dlog10 s| 0.181  n=30
+  ex5                    von_mises(next)    relL2 0.9991  (true scale 0.3095)  sample_mean 0.6875  |dlog10 s| 0.353  n=30
+  ex5                    ubar_x(next)       relL2 0.6280  (true scale 0.0628)  sample_mean 0.0000  |dlog10 s| 0.295  n=14
+  ex8                    von_mises(next)    relL2 0.2177  (true scale 0.1488)  sample_mean 0.5519  |dlog10 s| 0.059  n=30
+  ex9                    die_profile        relL2 0.1620  (true scale 0.0910)  sample_mean 0.1148  |dlog10 s| 0.054  n=30
+  ex9                    u_x(cur)           relL2 0.4367  (true scale 0.2469)  sample_mean 0.7500  |dlog10 s| 0.174  n=30
+  ex9                    u_y(cur)           relL2 0.3708  (true scale 0.3109)  sample_mean 0.9665  |dlog10 s| 0.111  n=30
+  ex9                    u_x(next)          relL2 0.3567  (true scale 0.2097)  sample_mean 0.7281  |dlog10 s| 0.137  n=30
+  ex9                    u_y(next)          relL2 0.3887  (true scale 0.2650)  sample_mean 0.9578  |dlog10 s| 0.156  n=30
+  ex10                   fixed              relL2 0.2581  (true scale 0.2474)  sample_mean 0.9866  |dlog10 s| 0.062  n=30
+  ex10                   F_z(next)          relL2 0.2019  (true scale 0.1199)  sample_mean 0.0000  |dlog10 s| 0.116  n=30
+  ex10                   u_x(next)          relL2 0.2908  (true scale 0.1050)  sample_mean 0.8723  |dlog10 s| 0.151  n=30
+  ex10                   u_y(next)          relL2 0.2979  (true scale 0.1722)  sample_mean 0.9980  |dlog10 s| 0.125  n=30
+  ex10                   u_z(next)          relL2 0.2711  (true scale 0.0728)  sample_mean 0.7757  |dlog10 s| 0.138  n=30
+  ex10                   von_mises(next)    relL2 0.4297  (true scale 0.2841)  sample_mean 0.6023  |dlog10 s| 0.177  n=30
+step 5200 loss_v 0.0163 loss_logs 0.0699 lr 2.78e-04 525s
+step 5400 loss_v 0.0152 loss_logs 0.0663 lr 2.77e-04 543s
+step 5600 loss_v 0.0150 loss_logs 0.0715 lr 2.75e-04 561s
+step 5800 loss_v 0.0140 loss_logs 0.0592 lr 2.73e-04 580s
+step 6000 loss_v 0.0118 loss_logs 0.0416 lr 2.71e-04 598s
+step 6200 loss_v 0.0119 loss_logs 0.0385 lr 2.69e-04 616s
+step 6400 loss_v 0.0115 loss_logs 0.0350 lr 2.68e-04 635s
+step 6600 loss_v 0.0115 loss_logs 0.0400 lr 2.66e-04 653s
+step 6800 loss_v 0.0102 loss_logs 0.0328 lr 2.64e-04 672s
+step 7000 loss_v 0.0101 loss_logs 0.0405 lr 2.61e-04 690s
+step 7200 loss_v 0.0102 loss_logs 0.0416 lr 2.59e-04 708s
+step 7400 loss_v 0.0098 loss_logs 0.0460 lr 2.57e-04 727s
+step 7600 loss_v 0.0089 loss_logs 0.0543 lr 2.55e-04 745s
+step 7800 loss_v 0.0092 loss_logs 0.0440 lr 2.53e-04 763s
+step 8000 loss_v 0.0097 loss_logs 0.0466 lr 2.50e-04 782s
+step 8200 loss_v 0.0077 loss_logs 0.0278 lr 2.48e-04 800s
+step 8400 loss_v 0.0073 loss_logs 0.0276 lr 2.46e-04 819s
+step 8600 loss_v 0.0070 loss_logs 0.0296 lr 2.43e-04 837s
+step 8800 loss_v 0.0073 loss_logs 0.0399 lr 2.41e-04 855s
+step 9000 loss_v 0.0065 loss_logs 0.0318 lr 2.38e-04 874s
+step 9200 loss_v 0.0063 loss_logs 0.0290 lr 2.36e-04 892s
+step 9400 loss_v 0.0056 loss_logs 0.0232 lr 2.33e-04 910s
+step 9600 loss_v 0.0057 loss_logs 0.0225 lr 2.30e-04 929s
+step 9800 loss_v 0.0055 loss_logs 0.0285 lr 2.28e-04 947s
+step 10000 loss_v 0.0052 loss_logs 0.0478 lr 2.25e-04 966s
+eval step 10000
+  ex1                    part_id            relL2 0.1586  (true scale 0.1318)  sample_mean 0.3109  |dlog10 s| 0.034  n=10
+  ex1                    fixed              relL2 0.4449  (true scale 0.4140)  sample_mean 0.9971  |dlog10 s| 0.039  n=10
+  ex1                    u_x(next)          relL2 0.1391  (true scale 0.0705)  sample_mean 0.5528  |dlog10 s| 0.060  n=10
+  ex1                    u_y(next)          relL2 0.2076  (true scale 0.0724)  sample_mean 0.9991  |dlog10 s| 0.083  n=10
+  ex1                    von_mises(next)    relL2 0.2555  (true scale 0.1433)  sample_mean 0.6365  |dlog10 s| 0.084  n=10
+  ex5                    fixed              relL2 0.2704  (true scale 0.2828)  sample_mean 0.9646  |dlog10 s| 0.060  n=30
+  ex5                    u_x(cur)           relL2 0.6766  (true scale 0.1892)  sample_mean 0.8402  |dlog10 s| 0.217  n=29
+  ex5                    u_y(cur)           relL2 0.7946  (true scale 0.1878)  sample_mean 0.9704  |dlog10 s| 0.234  n=29
+  ex5                    u_z(cur)           relL2 0.4201  (true scale 0.1703)  sample_mean 0.8000  |dlog10 s| 0.137  n=29
+  ex5                    von_mises(cur)     relL2 0.4417  (true scale 0.1744)  sample_mean 0.6878  |dlog10 s| 0.173  n=29
+  ex5                    ubar_z(next)       relL2 1.4674  (true scale 0.1069)  sample_mean 0.0000  |dlog10 s| 0.318  n=16
+  ex5                    u_x(next)          relL2 0.5697  (true scale 0.1925)  sample_mean 0.8334  |dlog10 s| 0.212  n=30
+  ex5                    u_y(next)          relL2 0.6888  (true scale 0.2023)  sample_mean 0.9708  |dlog10 s| 0.201  n=30
+  ex5                    u_z(next)          relL2 0.4280  (true scale 0.1890)  sample_mean 0.8036  |dlog10 s| 0.162  n=30
+  ex5                    von_mises(next)    relL2 0.5241  (true scale 0.1789)  sample_mean 0.6875  |dlog10 s| 0.166  n=30
+  ex5                    ubar_x(next)       relL2 0.1828  (true scale 0.1083)  sample_mean 0.0000  |dlog10 s| 0.123  n=14
+  ex8                    von_mises(next)    relL2 0.2083  (true scale 0.0612)  sample_mean 0.5519  |dlog10 s| 0.095  n=30
+  ex9                    die_profile        relL2 0.1102  (true scale 0.0389)  sample_mean 0.1148  |dlog10 s| 0.046  n=30
+  ex9                    u_x(cur)           relL2 0.3929  (true scale 0.2042)  sample_mean 0.7500  |dlog10 s| 0.161  n=30
+  ex9                    u_y(cur)           relL2 0.2801  (true scale 0.2005)  sample_mean 0.9665  |dlog10 s| 0.092  n=30
+  ex9                    u_x(next)          relL2 0.3257  (true scale 0.1641)  sample_mean 0.7281  |dlog10 s| 0.095  n=30
+  ex9                    u_y(next)          relL2 0.2351  (true scale 0.1538)  sample_mean 0.9578  |dlog10 s| 0.078  n=30
+  ex10                   fixed              relL2 0.2224  (true scale 0.1984)  sample_mean 0.9866  |dlog10 s| 0.061  n=30
+  ex10                   F_z(next)          relL2 0.2102  (true scale 0.0600)  sample_mean 0.0000  |dlog10 s| 0.066  n=30
+  ex10                   u_x(next)          relL2 0.4822  (true scale 0.0892)  sample_mean 0.8723  |dlog10 s| 0.145  n=30
+  ex10                   u_y(next)          relL2 0.6537  (true scale 0.1029)  sample_mean 0.9980  |dlog10 s| 0.195  n=30
+  ex10                   u_z(next)          relL2 0.4718  (true scale 0.0632)  sample_mean 0.7757  |dlog10 s| 0.164  n=30
+  ex10                   von_mises(next)    relL2 0.3057  (true scale 0.1493)  sample_mean 0.6023  |dlog10 s| 0.125  n=30
+step 10200 loss_v 0.0050 loss_logs 0.0269 lr 2.22e-04 998s
+step 10400 loss_v 0.0046 loss_logs 0.0193 lr 2.19e-04 1016s
+step 10600 loss_v 0.0045 loss_logs 0.0278 lr 2.17e-04 1035s
+step 10800 loss_v 0.0045 loss_logs 0.0208 lr 2.14e-04 1053s
+step 11000 loss_v 0.0035 loss_logs 0.0187 lr 2.11e-04 1071s
+step 11200 loss_v 0.0041 loss_logs 0.0201 lr 2.08e-04 1090s
+step 11400 loss_v 0.0036 loss_logs 0.0267 lr 2.05e-04 1108s
+step 11600 loss_v 0.0029 loss_logs 0.0197 lr 2.02e-04 1126s
+step 11800 loss_v 0.0031 loss_logs 0.0178 lr 1.99e-04 1145s
+step 12000 loss_v 0.0029 loss_logs 0.0218 lr 1.96e-04 1163s
+step 12200 loss_v 0.0033 loss_logs 0.0162 lr 1.93e-04 1182s
+step 12400 loss_v 0.0037 loss_logs 0.0235 lr 1.90e-04 1200s
+step 12600 loss_v 0.0031 loss_logs 0.0201 lr 1.87e-04 1219s
+step 12800 loss_v 0.0025 loss_logs 0.0168 lr 1.84e-04 1237s
+step 13000 loss_v 0.0024 loss_logs 0.0150 lr 1.81e-04 1255s
+step 13200 loss_v 0.0024 loss_logs 0.0141 lr 1.78e-04 1274s
+step 13400 loss_v 0.0026 loss_logs 0.0197 lr 1.75e-04 1292s
+step 13600 loss_v 0.0024 loss_logs 0.0168 lr 1.72e-04 1311s
+step 13800 loss_v 0.0025 loss_logs 0.0165 lr 1.69e-04 1329s
+step 14000 loss_v 0.0020 loss_logs 0.0214 lr 1.66e-04 1347s
+step 14200 loss_v 0.0021 loss_logs 0.0146 lr 1.63e-04 1366s
+step 14400 loss_v 0.0018 loss_logs 0.0127 lr 1.59e-04 1384s
+step 14600 loss_v 0.0019 loss_logs 0.0127 lr 1.56e-04 1403s
+step 14800 loss_v 0.0019 loss_logs 0.0152 lr 1.53e-04 1421s
+step 15000 loss_v 0.0018 loss_logs 0.0118 lr 1.50e-04 1439s
+eval step 15000
+  ex1                    part_id            relL2 0.1009  (true scale 0.0754)  sample_mean 0.3109  |dlog10 s| 0.029  n=10
+  ex1                    fixed              relL2 0.1563  (true scale 0.1477)  sample_mean 0.9971  |dlog10 s| 0.023  n=10
+  ex1                    u_x(next)          relL2 0.1155  (true scale 0.0941)  sample_mean 0.5528  |dlog10 s| 0.031  n=10
+  ex1                    u_y(next)          relL2 0.0949  (true scale 0.0621)  sample_mean 0.9991  |dlog10 s| 0.034  n=10
+  ex1                    von_mises(next)    relL2 0.1623  (true scale 0.1057)  sample_mean 0.6365  |dlog10 s| 0.047  n=10
+  ex5                    fixed              relL2 0.2531  (true scale 0.2403)  sample_mean 0.9646  |dlog10 s| 0.065  n=30
+  ex5                    u_x(cur)           relL2 0.4782  (true scale 0.1105)  sample_mean 0.8402  |dlog10 s| 0.169  n=29
+  ex5                    u_y(cur)           relL2 0.3888  (true scale 0.0932)  sample_mean 0.9704  |dlog10 s| 0.146  n=29
+  ex5                    u_z(cur)           relL2 0.2936  (true scale 0.1440)  sample_mean 0.8000  |dlog10 s| 0.103  n=29
+  ex5                    von_mises(cur)     relL2 0.3668  (true scale 0.0901)  sample_mean 0.6878  |dlog10 s| 0.128  n=29
+  ex5                    ubar_z(next)       relL2 0.8896  (true scale 0.0388)  sample_mean 0.0000  |dlog10 s| 0.261  n=16
+  ex5                    u_x(next)          relL2 0.4308  (true scale 0.1096)  sample_mean 0.8334  |dlog10 s| 0.149  n=30
+  ex5                    u_y(next)          relL2 0.4697  (true scale 0.0969)  sample_mean 0.9708  |dlog10 s| 0.166  n=30
+  ex5                    u_z(next)          relL2 0.3696  (true scale 0.1508)  sample_mean 0.8036  |dlog10 s| 0.149  n=30
+  ex5                    von_mises(next)    relL2 0.3907  (true scale 0.0928)  sample_mean 0.6875  |dlog10 s| 0.153  n=30
+  ex5                    ubar_x(next)       relL2 0.2138  (true scale 0.0270)  sample_mean 0.0000  |dlog10 s| 0.111  n=14
+  ex8                    von_mises(next)    relL2 0.1297  (true scale 0.0285)  sample_mean 0.5519  |dlog10 s| 0.047  n=30
+  ex9                    die_profile        relL2 0.0667  (true scale 0.0399)  sample_mean 0.1148  |dlog10 s| 0.025  n=30
+  ex9                    u_x(cur)           relL2 0.2443  (true scale 0.1623)  sample_mean 0.7500  |dlog10 s| 0.063  n=30
+  ex9                    u_y(cur)           relL2 0.2314  (true scale 0.1370)  sample_mean 0.9665  |dlog10 s| 0.082  n=30
+  ex9                    u_x(next)          relL2 0.2243  (true scale 0.1263)  sample_mean 0.7281  |dlog10 s| 0.058  n=30
+  ex9                    u_y(next)          relL2 0.1826  (true scale 0.1155)  sample_mean 0.9578  |dlog10 s| 0.056  n=30
+  ex10                   fixed              relL2 0.1107  (true scale 0.0713)  sample_mean 0.9866  |dlog10 s| 0.037  n=30
+  ex10                   F_z(next)          relL2 0.1500  (true scale 0.0357)  sample_mean 0.0000  |dlog10 s| 0.060  n=30
+  ex10                   u_x(next)          relL2 0.2045  (true scale 0.0676)  sample_mean 0.8723  |dlog10 s| 0.083  n=30
+  ex10                   u_y(next)          relL2 0.2451  (true scale 0.0751)  sample_mean 0.9980  |dlog10 s| 0.094  n=30
+  ex10                   u_z(next)          relL2 0.1406  (true scale 0.0465)  sample_mean 0.7757  |dlog10 s| 0.055  n=30
+  ex10                   von_mises(next)    relL2 0.2602  (true scale 0.0812)  sample_mean 0.6023  |dlog10 s| 0.094  n=30
+step 15200 loss_v 0.0018 loss_logs 0.0122 lr 1.47e-04 1472s
+step 15400 loss_v 0.0017 loss_logs 0.0140 lr 1.44e-04 1491s
+step 15600 loss_v 0.0021 loss_logs 0.0156 lr 1.41e-04 1509s
+step 15800 loss_v 0.0018 loss_logs 0.0248 lr 1.37e-04 1527s
+step 16000 loss_v 0.0019 loss_logs 0.0126 lr 1.34e-04 1546s
+step 16200 loss_v 0.0016 loss_logs 0.0153 lr 1.31e-04 1564s
+step 16400 loss_v 0.0014 loss_logs 0.0171 lr 1.28e-04 1582s
+step 16600 loss_v 0.0014 loss_logs 0.0115 lr 1.25e-04 1601s
+step 16800 loss_v 0.0019 loss_logs 0.0116 lr 1.22e-04 1619s
+step 17000 loss_v 0.0015 loss_logs 0.0102 lr 1.19e-04 1638s
+step 17200 loss_v 0.0012 loss_logs 0.0102 lr 1.16e-04 1656s
+step 17400 loss_v 0.0012 loss_logs 0.0115 lr 1.13e-04 1674s
+step 17600 loss_v 0.0012 loss_logs 0.0121 lr 1.10e-04 1692s
+step 17800 loss_v 0.0011 loss_logs 0.0129 lr 1.07e-04 1711s
+step 18000 loss_v 0.0012 loss_logs 0.0148 lr 1.04e-04 1729s
+step 18200 loss_v 0.0014 loss_logs 0.0104 lr 1.01e-04 1748s
+step 18400 loss_v 0.0011 loss_logs 0.0149 lr 9.77e-05 1766s
+step 18600 loss_v 0.0013 loss_logs 0.0113 lr 9.48e-05 1784s
+step 18800 loss_v 0.0011 loss_logs 0.0117 lr 9.19e-05 1803s
+step 19000 loss_v 0.0010 loss_logs 0.0097 lr 8.90e-05 1821s
+step 19200 loss_v 0.0011 loss_logs 0.0102 lr 8.61e-05 1840s
+step 19400 loss_v 0.0011 loss_logs 0.0109 lr 8.33e-05 1858s
+step 19600 loss_v 0.0010 loss_logs 0.0078 lr 8.05e-05 1877s
+step 19800 loss_v 0.0010 loss_logs 0.0097 lr 7.77e-05 1895s
+step 20000 loss_v 0.0013 loss_logs 0.0078 lr 7.50e-05 1913s
+eval step 20000
+  ex1                    part_id            relL2 0.0714  (true scale 0.0573)  sample_mean 0.3109  |dlog10 s| 0.017  n=10
+  ex1                    fixed              relL2 0.1445  (true scale 0.1124)  sample_mean 0.9971  |dlog10 s| 0.028  n=10
+  ex1                    u_x(next)          relL2 0.0977  (true scale 0.0410)  sample_mean 0.5528  |dlog10 s| 0.037  n=10
+  ex1                    u_y(next)          relL2 0.1333  (true scale 0.0395)  sample_mean 0.9991  |dlog10 s| 0.045  n=10
+  ex1                    von_mises(next)    relL2 0.1203  (true scale 0.0781)  sample_mean 0.6365  |dlog10 s| 0.040  n=10
+  ex5                    fixed              relL2 0.1607  (true scale 0.1465)  sample_mean 0.9646  |dlog10 s| 0.058  n=30
+  ex5                    u_x(cur)           relL2 0.3519  (true scale 0.0776)  sample_mean 0.8402  |dlog10 s| 0.173  n=29
+  ex5                    u_y(cur)           relL2 0.3349  (true scale 0.0770)  sample_mean 0.9704  |dlog10 s| 0.122  n=29
+  ex5                    u_z(cur)           relL2 0.2360  (true scale 0.1278)  sample_mean 0.8000  |dlog10 s| 0.077  n=29
+  ex5                    von_mises(cur)     relL2 0.3637  (true scale 0.0759)  sample_mean 0.6878  |dlog10 s| 0.130  n=29
+  ex5                    ubar_z(next)       relL2 0.4388  (true scale 0.0357)  sample_mean 0.0000  |dlog10 s| 0.152  n=16
+  ex5                    u_x(next)          relL2 0.2828  (true scale 0.0695)  sample_mean 0.8334  |dlog10 s| 0.122  n=30
+  ex5                    u_y(next)          relL2 0.3795  (true scale 0.0721)  sample_mean 0.9708  |dlog10 s| 0.134  n=30
+  ex5                    u_z(next)          relL2 0.3771  (true scale 0.1239)  sample_mean 0.8036  |dlog10 s| 0.138  n=30
+  ex5                    von_mises(next)    relL2 0.3939  (true scale 0.0749)  sample_mean 0.6875  |dlog10 s| 0.139  n=30
+  ex5                    ubar_x(next)       relL2 0.2395  (true scale 0.0177)  sample_mean 0.0000  |dlog10 s| 0.129  n=14
+  ex8                    von_mises(next)    relL2 0.0578  (true scale 0.0382)  sample_mean 0.5519  |dlog10 s| 0.019  n=30
+  ex9                    die_profile        relL2 0.0598  (true scale 0.0281)  sample_mean 0.1148  |dlog10 s| 0.022  n=30
+  ex9                    u_x(cur)           relL2 0.1873  (true scale 0.1151)  sample_mean 0.7500  |dlog10 s| 0.058  n=30
+  ex9                    u_y(cur)           relL2 0.1893  (true scale 0.1105)  sample_mean 0.9665  |dlog10 s| 0.078  n=30
+  ex9                    u_x(next)          relL2 0.1889  (true scale 0.0887)  sample_mean 0.7281  |dlog10 s| 0.056  n=30
+  ex9                    u_y(next)          relL2 0.1846  (true scale 0.0875)  sample_mean 0.9578  |dlog10 s| 0.066  n=30
+  ex10                   fixed              relL2 0.0647  (true scale 0.0478)  sample_mean 0.9866  |dlog10 s| 0.021  n=30
+  ex10                   F_z(next)          relL2 0.2085  (true scale 0.0682)  sample_mean 0.0000  |dlog10 s| 0.058  n=30
+  ex10                   u_x(next)          relL2 0.1410  (true scale 0.0396)  sample_mean 0.8723  |dlog10 s| 0.052  n=30
+  ex10                   u_y(next)          relL2 0.2020  (true scale 0.0473)  sample_mean 0.9980  |dlog10 s| 0.076  n=30
+  ex10                   u_z(next)          relL2 0.2088  (true scale 0.0692)  sample_mean 0.7757  |dlog10 s| 0.062  n=30
+  ex10                   von_mises(next)    relL2 0.1817  (true scale 0.0593)  sample_mean 0.6023  |dlog10 s| 0.062  n=30
+step 20200 loss_v 0.0011 loss_logs 0.0097 lr 7.23e-05 1946s
+step 20400 loss_v 0.0009 loss_logs 0.0091 lr 6.96e-05 1965s
+step 20600 loss_v 0.0009 loss_logs 0.0089 lr 6.70e-05 1983s
+step 20800 loss_v 0.0009 loss_logs 0.0092 lr 6.44e-05 2001s
+step 21000 loss_v 0.0009 loss_logs 0.0091 lr 6.18e-05 2020s
+step 21200 loss_v 0.0008 loss_logs 0.0063 lr 5.93e-05 2038s
+step 21400 loss_v 0.0008 loss_logs 0.0078 lr 5.68e-05 2057s
+step 21600 loss_v 0.0007 loss_logs 0.0065 lr 5.44e-05 2075s
+step 21800 loss_v 0.0008 loss_logs 0.0090 lr 5.20e-05 2094s
+step 22000 loss_v 0.0008 loss_logs 0.0074 lr 4.96e-05 2112s
+step 22200 loss_v 0.0008 loss_logs 0.0095 lr 4.73e-05 2131s
+step 22400 loss_v 0.0008 loss_logs 0.0101 lr 4.51e-05 2149s
+step 22600 loss_v 0.0008 loss_logs 0.0079 lr 4.28e-05 2168s
+step 22800 loss_v 0.0008 loss_logs 0.0072 lr 4.07e-05 2186s
+step 23000 loss_v 0.0007 loss_logs 0.0057 lr 3.85e-05 2205s
+step 23200 loss_v 0.0007 loss_logs 0.0055 lr 3.65e-05 2223s
+step 23400 loss_v 0.0007 loss_logs 0.0059 lr 3.44e-05 2242s
+step 23600 loss_v 0.0007 loss_logs 0.0065 lr 3.24e-05 2260s
+step 23800 loss_v 0.0007 loss_logs 0.0077 lr 3.05e-05 2278s
+step 24000 loss_v 0.0006 loss_logs 0.0070 lr 2.86e-05 2297s
+step 24200 loss_v 0.0006 loss_logs 0.0057 lr 2.68e-05 2315s
+step 24400 loss_v 0.0008 loss_logs 0.0080 lr 2.51e-05 2334s
+step 24600 loss_v 0.0007 loss_logs 0.0058 lr 2.34e-05 2352s
+step 24800 loss_v 0.0006 loss_logs 0.0056 lr 2.17e-05 2371s
+step 25000 loss_v 0.0007 loss_logs 0.0067 lr 2.01e-05 2390s
+eval step 25000
+  ex1                    part_id            relL2 0.0659  (true scale 0.0493)  sample_mean 0.3109  |dlog10 s| 0.018  n=10
+  ex1                    fixed              relL2 0.1657  (true scale 0.1169)  sample_mean 0.9971  |dlog10 s| 0.041  n=10
+  ex1                    u_x(next)          relL2 0.0663  (true scale 0.0267)  sample_mean 0.5528  |dlog10 s| 0.027  n=10
+  ex1                    u_y(next)          relL2 0.0791  (true scale 0.0314)  sample_mean 0.9991  |dlog10 s| 0.028  n=10
+  ex1                    von_mises(next)    relL2 0.1054  (true scale 0.0695)  sample_mean 0.6365  |dlog10 s| 0.037  n=10
+  ex5                    fixed              relL2 0.1498  (true scale 0.1382)  sample_mean 0.9646  |dlog10 s| 0.048  n=30
+  ex5                    u_x(cur)           relL2 0.2627  (true scale 0.0618)  sample_mean 0.8402  |dlog10 s| 0.113  n=29
+  ex5                    u_y(cur)           relL2 0.2347  (true scale 0.0618)  sample_mean 0.9704  |dlog10 s| 0.084  n=29
+  ex5                    u_z(cur)           relL2 0.2117  (true scale 0.0883)  sample_mean 0.8000  |dlog10 s| 0.076  n=29
+  ex5                    von_mises(cur)     relL2 0.3604  (true scale 0.0566)  sample_mean 0.6878  |dlog10 s| 0.120  n=29
+  ex5                    ubar_z(next)       relL2 0.5345  (true scale 0.0411)  sample_mean 0.0000  |dlog10 s| 0.168  n=16
+  ex5                    u_x(next)          relL2 0.2531  (true scale 0.0636)  sample_mean 0.8334  |dlog10 s| 0.112  n=30
+  ex5                    u_y(next)          relL2 0.2624  (true scale 0.0647)  sample_mean 0.9708  |dlog10 s| 0.098  n=30
+  ex5                    u_z(next)          relL2 0.2983  (true scale 0.0990)  sample_mean 0.8036  |dlog10 s| 0.129  n=30
+  ex5                    von_mises(next)    relL2 0.2901  (true scale 0.0599)  sample_mean 0.6875  |dlog10 s| 0.121  n=30
+  ex5                    ubar_x(next)       relL2 0.2366  (true scale 0.0138)  sample_mean 0.0000  |dlog10 s| 0.125  n=14
+  ex8                    von_mises(next)    relL2 0.0573  (true scale 0.0151)  sample_mean 0.5519  |dlog10 s| 0.020  n=30
+  ex9                    die_profile        relL2 0.0518  (true scale 0.0154)  sample_mean 0.1148  |dlog10 s| 0.020  n=30
+  ex9                    u_x(cur)           relL2 0.1406  (true scale 0.0891)  sample_mean 0.7500  |dlog10 s| 0.041  n=30
+  ex9                    u_y(cur)           relL2 0.1349  (true scale 0.0912)  sample_mean 0.9665  |dlog10 s| 0.050  n=30
+  ex9                    u_x(next)          relL2 0.1383  (true scale 0.0635)  sample_mean 0.7281  |dlog10 s| 0.043  n=30
+  ex9                    u_y(next)          relL2 0.1374  (true scale 0.0723)  sample_mean 0.9578  |dlog10 s| 0.048  n=30
+  ex10                   fixed              relL2 0.0611  (true scale 0.0366)  sample_mean 0.9866  |dlog10 s| 0.023  n=30
+  ex10                   F_z(next)          relL2 0.0957  (true scale 0.0251)  sample_mean 0.0000  |dlog10 s| 0.040  n=30
+  ex10                   u_x(next)          relL2 0.0874  (true scale 0.0306)  sample_mean 0.8723  |dlog10 s| 0.036  n=30
+  ex10                   u_y(next)          relL2 0.1847  (true scale 0.0366)  sample_mean 0.9980  |dlog10 s| 0.068  n=30
+  ex10                   u_z(next)          relL2 0.1198  (true scale 0.0298)  sample_mean 0.7757  |dlog10 s| 0.046  n=30
+  ex10                   von_mises(next)    relL2 0.1158  (true scale 0.0425)  sample_mean 0.6023  |dlog10 s| 0.043  n=30
+step 25200 loss_v 0.0006 loss_logs 0.0063 lr 1.86e-05 2423s
+step 25400 loss_v 0.0008 loss_logs 0.0076 lr 1.71e-05 2442s
+step 25600 loss_v 0.0006 loss_logs 0.0055 lr 1.56e-05 2460s
+step 25800 loss_v 0.0006 loss_logs 0.0074 lr 1.43e-05 2479s
+step 26000 loss_v 0.0006 loss_logs 0.0052 lr 1.30e-05 2499s
+step 26200 loss_v 0.0006 loss_logs 0.0055 lr 1.17e-05 2519s
+step 26400 loss_v 0.0005 loss_logs 0.0051 lr 1.05e-05 2538s
+step 26600 loss_v 0.0006 loss_logs 0.0066 lr 9.41e-06 2557s
+step 26800 loss_v 0.0007 loss_logs 0.0062 lr 8.34e-06 2576s
+step 27000 loss_v 0.0006 loss_logs 0.0079 lr 7.34e-06 2596s
+step 27200 loss_v 0.0007 loss_logs 0.0050 lr 6.40e-06 2615s
+step 27400 loss_v 0.0005 loss_logs 0.0093 lr 5.53e-06 2634s
+step 27600 loss_v 0.0006 loss_logs 0.0077 lr 4.71e-06 2653s
+step 27800 loss_v 0.0006 loss_logs 0.0071 lr 3.96e-06 2672s
+step 28000 loss_v 0.0006 loss_logs 0.0057 lr 3.28e-06 2690s
+step 28200 loss_v 0.0006 loss_logs 0.0049 lr 2.66e-06 2709s
+step 28400 loss_v 0.0006 loss_logs 0.0055 lr 2.10e-06 2728s
+step 28600 loss_v 0.0006 loss_logs 0.0063 lr 1.61e-06 2747s
+step 28800 loss_v 0.0006 loss_logs 0.0051 lr 1.18e-06 2766s
+step 29000 loss_v 0.0007 loss_logs 0.0047 lr 8.22e-07 2785s
+step 29200 loss_v 0.0005 loss_logs 0.0059 lr 5.26e-07 2803s
+step 29400 loss_v 0.0006 loss_logs 0.0056 lr 2.96e-07 2822s
+step 29600 loss_v 0.0005 loss_logs 0.0042 lr 1.32e-07 2841s
+step 29800 loss_v 0.0006 loss_logs 0.0061 lr 3.29e-08 2859s
+step 30000 loss_v 0.0005 loss_logs 0.0048 lr 0.00e+00 2878s
+eval step 30000
+  ex1                    part_id            relL2 0.0630  (true scale 0.0493)  sample_mean 0.3109  |dlog10 s| 0.018  n=10
+  ex1                    fixed              relL2 0.1060  (true scale 0.0887)  sample_mean 0.9971  |dlog10 s| 0.015  n=10
+  ex1                    u_x(next)          relL2 0.0643  (true scale 0.0255)  sample_mean 0.5528  |dlog10 s| 0.027  n=10
+  ex1                    u_y(next)          relL2 0.0576  (true scale 0.0292)  sample_mean 0.9991  |dlog10 s| 0.018  n=10
+  ex1                    von_mises(next)    relL2 0.1032  (true scale 0.0672)  sample_mean 0.6365  |dlog10 s| 0.038  n=10
+  ex5                    fixed              relL2 0.1431  (true scale 0.1250)  sample_mean 0.9665  |dlog10 s| 0.050  n=200
+  ex5                    u_x(cur)           relL2 0.2330  (true scale 0.0597)  sample_mean 0.8188  |dlog10 s| 0.099  n=194
+  ex5                    u_y(cur)           relL2 0.2065  (true scale 0.0623)  sample_mean 0.9711  |dlog10 s| 0.077  n=193
+  ex5                    u_z(cur)           relL2 0.2291  (true scale 0.0933)  sample_mean 0.8065  |dlog10 s| 0.079  n=193
+  ex5                    von_mises(cur)     relL2 0.3042  (true scale 0.0556)  sample_mean 0.6840  |dlog10 s| 0.110  n=194
+  ex5                    ubar_x(next)       relL2 0.2234  (true scale 0.0136)  sample_mean 0.0000  |dlog10 s| 0.097  n=99
+  ex5                    u_x(next)          relL2 0.2111  (true scale 0.0612)  sample_mean 0.8189  |dlog10 s| 0.085  n=200
+  ex5                    u_y(next)          relL2 0.2479  (true scale 0.0613)  sample_mean 0.9715  |dlog10 s| 0.102  n=200
+  ex5                    u_z(next)          relL2 0.2957  (true scale 0.0965)  sample_mean 0.8065  |dlog10 s| 0.112  n=200
+  ex5                    von_mises(next)    relL2 0.2860  (true scale 0.0585)  sample_mean 0.6837  |dlog10 s| 0.110  n=200
+  ex5                    ubar_z(next)       relL2 0.4912  (true scale 0.0360)  sample_mean 0.0000  |dlog10 s| 0.161  n=101
+  ex8                    von_mises(next)    relL2 0.0486  (true scale 0.0126)  sample_mean 0.5544  |dlog10 s| 0.020  n=100
+  ex9                    die_profile        relL2 0.0528  (true scale 0.0154)  sample_mean 0.1181  |dlog10 s| 0.020  n=200
+  ex9                    u_x(cur)           relL2 0.1209  (true scale 0.0729)  sample_mean 0.7244  |dlog10 s| 0.038  n=191
+  ex9                    u_y(cur)           relL2 0.1176  (true scale 0.0739)  sample_mean 0.9561  |dlog10 s| 0.035  n=191
+  ex9                    u_x(next)          relL2 0.1016  (true scale 0.0501)  sample_mean 0.7147  |dlog10 s| 0.036  n=200
+  ex9                    u_y(next)          relL2 0.1061  (true scale 0.0618)  sample_mean 0.9495  |dlog10 s| 0.034  n=200
+  ex10                   fixed              relL2 0.0558  (true scale 0.0399)  sample_mean 0.9870  |dlog10 s| 0.019  n=170
+  ex10                   F_z(next)          relL2 0.0841  (true scale 0.0232)  sample_mean 0.0000  |dlog10 s| 0.036  n=170
+  ex10                   u_x(next)          relL2 0.0933  (true scale 0.0293)  sample_mean 0.8723  |dlog10 s| 0.038  n=170
+  ex10                   u_y(next)          relL2 0.1607  (true scale 0.0310)  sample_mean 0.9981  |dlog10 s| 0.068  n=170
+  ex10                   u_z(next)          relL2 0.0859  (true scale 0.0268)  sample_mean 0.7767  |dlog10 s| 0.035  n=170
+  ex10                   von_mises(next)    relL2 0.0931  (true scale 0.0423)  sample_mean 0.6053  |dlog10 s| 0.033  n=170

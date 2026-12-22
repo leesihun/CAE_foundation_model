@@ -1,0 +1,260 @@
+{
+ "n": 2,
+ "n_matched": 2,
+ "invalid": 0,
+ "transforms": {
+  "dataset": "olbc_sqh_rubber",
+  "manifest_md5": "5fba456d2ccf6841db8429660b9511eb",
+  "fields": {
+   "u_x": {
+    "kind": "none",
+    "c": null,
+    "center": 0.0014155517770674246,
+    "scale": 0.11460915470347524,
+    "zmax": 9.486410485820947,
+    "stats_split": "train",
+    "threshold": 100.0,
+    "source": "default"
+   },
+   "u_y": {
+    "kind": "none",
+    "c": null,
+    "center": 0.0016800168713616043,
+    "scale": 0.12075190256637358,
+    "zmax": 13.743822555353152,
+    "stats_split": "train",
+    "threshold": 100.0,
+    "source": "default"
+   },
+   "s_xx": {
+    "kind": "asinh",
+    "c": 32.0,
+    "center": 0.0014222286057096402,
+    "scale": 0.02441120505986645,
+    "zmax": 60316882.31017553,
+    "stats_split": "train",
+    "threshold": 100.0,
+    "source": "rule"
+   },
+   "s_xy": {
+    "kind": "asinh",
+    "c": 32.0,
+    "center": 0.00011490268822093017,
+    "scale": 0.015208100193144496,
+    "zmax": 134950.39609639705,
+    "stats_split": "train",
+    "threshold": 100.0,
+    "source": "rule"
+   },
+   "s_yy": {
+    "kind": "asinh",
+    "c": 32.0,
+    "center": 0.001134558694113082,
+    "scale": 0.024028238739666016,
+    "zmax": 67156232.26323612,
+    "stats_split": "train",
+    "threshold": 100.0,
+    "source": "rule"
+   }
+  },
+  "spec": "rule=asinh:32,threshold=100"
+ },
+ "official": {
+  "per_field_relL1": {
+   "u_x": 0.4752524275653651,
+   "u_y": 0.5529633139200613,
+   "s_xx": 3.119851049824845,
+   "s_xy": 1.8308052722768993,
+   "s_yy": 2.763516706231004
+  },
+  "mean_relL1": 1.7484777539636347,
+  "pooled_relL1": 1.5026282398158841,
+  "tokens_per_field": {
+   "mean": 1145.0,
+   "min": 1145.0,
+   "max": 1145.0
+  },
+  "points_per_item": {
+   "mean": 15074.0,
+   "min": 15074.0,
+   "max": 15074.0
+  },
+  "per_field_relL2": {
+   "u_x": 0.4874523912985454,
+   "u_y": 0.5568504584750524,
+   "s_xx": 44.90274735140288,
+   "s_xy": 17.852289579850897,
+   "s_yy": 44.4622199437077
+  },
+  "mean_relL2": 21.652311944947016,
+  "pooled_relL2": 32.36941956531296,
+  "per_field_lsd": null,
+  "mean_lsd": null,
+  "metric_definitions": "rel-L1 % = 100 sum|e| / sum|x|; rel-L2 % = 100 sqrt(sum e^2 / sum x^2); both pooled over the set's items per field, physical units. LSD (grids only) = RMS over k >= 1 of log10(E_pred(k) / E_true(k)), E = shell-averaged 0.5 |FFT|^2 averaged over the set's items (ariadne/utils/spectral_metrics.py). mean = average over dynamic fields; pooled = sums over dynamic fields.",
+  "codebook_usage": {
+   "morph_bits": 9.40909721391104,
+   "amp_bits": 7.823170378737387,
+   "effective_bits": 17.232267592648427,
+   "capacity_bits": 23.0,
+   "morph_codes_used": 1403,
+   "amp_codes_used": 622,
+   "morph_capacity": 8192,
+   "amp_capacity": 1024,
+   "measured_on": "eval_set"
+  }
+ },
+ "results": {
+  "Ariadne": {
+   "per_field_relL1": {
+    "u_x": 0.4752524275653651,
+    "u_y": 0.5529633139200613,
+    "s_xx": 3.119851049824845,
+    "s_xy": 1.8308052722768993,
+    "s_yy": 2.763516706231004
+   },
+   "per_field_relL2": {
+    "u_x": 0.4874523912985454,
+    "u_y": 0.5568504584750524,
+    "s_xx": 44.90274735140288,
+    "s_xy": 17.852289579850897,
+    "s_yy": 44.4622199437077
+   },
+   "per_field_lsd": null,
+   "mean_relL1": 1.7484777539636347,
+   "mean_relL2": 21.652311944947016,
+   "mean_lsd": null,
+   "pooled_relL1": 1.5026282398158841,
+   "pooled_relL2": 32.36941956531296,
+   "mean_sample_rel2_pct": {
+    "u_x": 0.5607324284742504,
+    "u_y": 0.5555751826841367,
+    "s_xx": 32.397838801548275,
+    "s_xy": 15.115819130373776,
+    "s_yy": 33.43675850728809
+   }
+  },
+  "Ariadne_matched": {
+   "per_field_relL1": {
+    "u_x": 0.4752524275653651,
+    "u_y": 0.5529633139200613
+   },
+   "per_field_relL2": {
+    "u_x": 0.4874523912985454,
+    "u_y": 0.5568504584750524
+   },
+   "per_field_lsd": null,
+   "mean_relL1": 0.5141078707427131,
+   "mean_relL2": 0.5221514248867989,
+   "mean_lsd": null,
+   "pooled_relL1": 0.5111590086352908,
+   "pooled_relL2": 0.517469762804403,
+   "mean_sample_rel2_pct": {
+    "u_x": 0.5607324284742504,
+    "u_y": 0.5555751826841367
+   }
+  },
+  "UCAE": {
+   "per_field_relL1": {
+    "u_x": 57.01473785660267,
+    "u_y": 76.7120129150299
+   },
+   "per_field_relL2": {
+    "u_x": 61.59279467725229,
+    "u_y": 76.39512392399581
+   },
+   "per_field_lsd": null,
+   "mean_relL1": 66.86337538581628,
+   "mean_relL2": 68.99395930062406,
+   "mean_lsd": null,
+   "pooled_relL1": 66.1159312275531,
+   "pooled_relL2": 68.14569452255081,
+   "mean_sample_rel2_pct": {
+    "u_x": 55.07197035004637,
+    "u_y": 76.39455495196401
+   }
+  },
+  "UCAE_input_scale": {
+   "per_field_relL1": {
+    "u_x": 20.715836461421386,
+    "u_y": 15.232641157457351
+   },
+   "per_field_relL2": {
+    "u_x": 21.06839138613755,
+    "u_y": 19.80246274039818
+   },
+   "per_field_lsd": null,
+   "mean_relL1": 17.97423880943937,
+   "mean_relL2": 20.435427063267866,
+   "mean_lsd": null,
+   "pooled_relL1": 18.18230730045689,
+   "pooled_relL2": 20.550952631474367,
+   "mean_sample_rel2_pct": {
+    "u_x": 21.487028869676244,
+    "u_y": 19.802316549587843
+   }
+  },
+  "sample_mean": {
+   "per_field_relL1": {
+    "u_x": 93.29233054320213,
+    "u_y": 102.7112323307558
+   },
+   "per_field_relL2": {
+    "u_x": 77.93696094026853,
+    "u_y": 97.25656823406695
+   },
+   "per_field_lsd": null,
+   "mean_relL1": 98.00178143697897,
+   "mean_relL2": 87.59676458716774,
+   "mean_lsd": null,
+   "pooled_relL1": 97.64436635811762,
+   "pooled_relL2": 86.50412834947278,
+   "mean_sample_rel2_pct": {}
+  }
+ },
+ "items": [
+  {
+   "source": "m3",
+   "index": 0,
+   "n": 15074,
+   "n_leaves": 1145,
+   "a_rel2_pct": {
+    "u_x": 0.3471195747827482,
+    "u_y": 0.5213908770722328,
+    "s_xx": 17.214927979775148,
+    "s_xy": 10.964948729058404,
+    "s_yy": 19.795622783569783
+   },
+   "u_bits": 61743104,
+   "u_rel2_pct": {
+    "u_x": 66.33288341227998,
+    "u_y": 77.48055415869973
+   },
+   "u_input_scale_rel2_pct": {
+    "u_x": 20.643543292898308,
+    "u_y": 20.083650070112053
+   }
+  },
+  {
+   "source": "m3",
+   "index": 1,
+   "n": 15074,
+   "n_leaves": 1145,
+   "a_rel2_pct": {
+    "u_x": 0.7743452821657527,
+    "u_y": 0.5897594882960407,
+    "s_xx": 47.5807496233214,
+    "s_xy": 19.266689531689146,
+    "s_yy": 47.07789423100639
+   },
+   "u_bits": 61743104,
+   "u_rel2_pct": {
+    "u_x": 43.811057287812766,
+    "u_y": 75.30855574522829
+   },
+   "u_input_scale_rel2_pct": {
+    "u_x": 22.330514446454178,
+    "u_y": 19.520983029063636
+   }
+  }
+ ]
+}

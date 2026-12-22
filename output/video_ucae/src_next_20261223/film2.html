@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>UCAE film 2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#0b0d11}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;background:#0b0d11;color:#fff}
+#cv{position:absolute;left:0;top:0;width:1280px;height:632px}
+#tex{position:absolute;inset:0 0 88px 0}.x{position:absolute;white-space:nowrap}.katex{font-size:1em}
+.katex .hangul_fallback,.katex .cjk_fallback{font-family:"IBM Plex Sans KR",sans-serif;font-size:.9em}
+#cap{position:absolute;left:0;right:0;bottom:0;height:88px;display:flex;align-items:center;justify-content:center;text-align:center;font:500 29px/1.35 "IBM Plex Sans KR",sans-serif;padding:0 40px 10px;word-break:keep-all}
+#pre{position:absolute;left:-9999px}
+</style></head><body><div id="stage"><canvas id="cv"></canvas><div id="tex"></div><div id="cap"></div></div>
+<script src="node_modules/katex/dist/katex.min.js"></script><script src="timeline2.js"></script><script src="data.js"></script><script src="data2.js"></script><script src="data3.js"></script><script src="data4.js"></script><script src="data5.js"></script><script src="data6.js"></script>
+<script src="eng.js"></script><script src="sc1.js"></script><script src="sc2.js"></script><script src="sc0.js"></script><script src="sc3.js"></script><script src="sc4.js"></script><script src="sc5.js"></script><script src="sc6.js"></script>
+<script>
+const scenes=TL.map(s=>{const M=s.cues.filter(q=>!q.x);return{...s,M,T:c=>{let q,f;if(typeof c==='string'){const[k,r]=c.split('+');q=s.cues.find(x=>x.x===k);f=+(r||0)}else{const k=Math.min(M.length-1,Math.floor(c+1e-9));q=M[k];f=c-k}return q.t+f*(q.e-q.t)}}});
+const cap=document.getElementById('cap');
+window.seek=t=>{const s=scenes.find(s=>t<s.e)||scenes[scenes.length-1];
+  let c='';for(const q of s.cues)for(const [x,a,b] of q.caps)if(t>=a-.08&&t<b)c=x;if(cap.textContent!==c)cap.textContent=c;
+  g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.fillStyle=BG;g.fillRect(0,0,1280,632);texReset();
+  const q0=s.M.filter(q=>t>=q.t-.05).length-1,p={t:t-s.s,cur:Math.max(0,q0),T:c=>s.T(c)-s.s,P:(c,d=.8)=>ease((t-s.T(c))/d),E:(a,b)=>ease((t-s.T(a))/(s.T(b)-s.T(a))),L:(a,b)=>clamp((t-s.T(a))/(s.T(b)-s.T(a))),
+    I:(a,b,d=.6)=>ease((t-s.T(a))/d)*(b==null?1:1-ease((t-s.T(b)+d*.4)/d))};
+  GA=Math.min(ease((t-s.s)/.5),s.id==='end'?1-ease((t-s.e+1.1)/1):1-ease((t-s.e+.45)/.45));const B=GA,isC=q=>q&&q.x&&CARD[q.x],XS=s.cues.map((q,i)=>isC(q)?[q,(isC(s.cues[i-1])?ease((t-s.cues[i-1].e-.05)/.5):ease((t-q.t+.35)/.55))*(1-ease((t-q.e-.05)/.5))]:null).filter(x=>x&&x[1]>.004),ca=clamp(XS.reduce((a,x)=>a+x[1],0));
+  if(SC[s.id]){GA=B*(1-ca);SC[s.id](p);if(ca>.004){GA=B*ca;head(...HD);const G=new Map();for(const[q,a]of XS)G.set(CARD[q.x],(G.get(CARD[q.x])||0)+a);for(const[f,a]of G){GA=B*Math.min(1,a);f(p)}}}GA=B;if(!window.SIG)return Math.round(t*30);const d=new Uint32Array(g.getImageData(0,0,cv.width,cv.height).data.buffer);let h1=2166136261,h2=40503;for(let i=0;i<d.length;i++){const v=d[i];h1=Math.imul(h1^v,16777619);h2=Math.imul(h2+v,2654435761)^(h2>>>15)}let x='';for(const k in POOL){const e=POOL[k];if(e.style.visibility!=='hidden')x+=k+e.style.cssText}return (h1>>>0)+'.'+(h2>>>0)+'|'+c+'|'+x};
+window.ready=(async()=>{const d=document.createElement('div');d.id='pre';d.textContent='가나다라 값 토큰 벡터';document.body.appendChild(d);
+  const all=[...new Set((TL.flatMap(s=>s.cues.flatMap(c=>c.caps.map(x=>x[0]))).join('')+window.KOTEXT+[...Object.values(SC),...Object.values(CARD),head,chlist,...(window.XF||[])].map(String).join('')+KO+CT+RQ+Object.values(GN3)+Object.values(VKO)).split(''))].join('');
+  for(const f of ['400 20px "IBM Plex Sans KR"','500 20px "IBM Plex Sans KR"','600 20px "IBM Plex Sans KR"','400 20px "Noto Serif KR"','600 20px "Noto Serif KR"','700 20px "Noto Serif KR"'])await document.fonts.load(f,all);
+  for(const f of ['400 20px KaTeX_Main','italic 400 20px KaTeX_Math','400 20px KaTeX_Size1','400 20px KaTeX_Size2'])await document.fonts.load(f);
+  for(const s of scenes)for(const c of s.cues)seek(c.t+.5*(c.e-c.t));await document.fonts.ready;seek(0);return true})();
+</script></body></html>

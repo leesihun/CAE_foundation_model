@@ -1,0 +1,57 @@
+This is BibTeX, Version 0.99e
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: encoder_method.aux
+Reallocating 'name_of_file' (item size: 1) to 15 items.
+The style file: elsarticle-num.bst
+Reallocating 'name_of_file' (item size: 1) to 11 items.
+Database file #1: references.bib
+Warning--empty pages in pfaff2021mesh
+Warning--empty pages in alkin2024upt
+Warning--empty pages in nguyen2023climax
+Warning--empty pages in mccabe2024mpp
+Warning--empty pages in gorishniy2022embeddings
+Warning--empty pages in vaswani2017attention
+Warning--empty pages in loshchilov2019adamw
+Warning--empty pages in mousavi2026olbc
+You've used 36 entries,
+            2952 wiz_defined-function locations,
+            877 strings with 13131 characters,
+and the built_in function-call counts, 13480 in all, are:
+= -- 1229
+> -- 534
+< -- 22
++ -- 202
+- -- 166
+* -- 953
+:= -- 1769
+add.period$ -- 45
+call.type$ -- 36
+change.case$ -- 45
+chr.to.int$ -- 0
+cite$ -- 44
+duplicate$ -- 477
+empty$ -- 1515
+format.name$ -- 201
+if$ -- 3511
+int.to.chr$ -- 0
+int.to.str$ -- 36
+missing$ -- 29
+newline$ -- 137
+num.names$ -- 36
+pop$ -- 304
+preamble$ -- 1
+purify$ -- 0
+quote$ -- 0
+skip$ -- 908
+stack$ -- 0
+substring$ -- 608
+swap$ -- 174
+text.length$ -- 22
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 0
+warning$ -- 8
+while$ -- 81
+width$ -- 38
+write$ -- 349
+(There were 8 warnings)

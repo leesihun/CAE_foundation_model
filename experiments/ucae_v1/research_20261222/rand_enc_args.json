@@ -1,0 +1,55 @@
+{
+ "steps": 6000,
+ "bs": 16,
+ "lr": 0.0003,
+ "datasets": [
+  "olbc_lin",
+  "olbc_rub"
+ ],
+ "out": "C:/Users/Lee/AppData/Local/Temp/claude/s/096948680336/scratchpad/proxy/p6_randenc",
+ "eval_every": 100000,
+ "eval_only": null,
+ "n_eval": 16,
+ "time_test": false,
+ "init": null,
+ "warmup": 500,
+ "recon": true,
+ "no_proc": true,
+ "h5": false,
+ "src": null,
+ "q_nodes": 20000,
+ "workers": 0,
+ "olbc": "D:\\CAE_datasets_raw\\ariadne_olbc\\compact_v2",
+ "bottleneck": 0,
+ "knn": 1,
+ "sfeat": true,
+ "dec_layers": 2,
+ "fp32": false,
+ "scale": "l1",
+ "bind": false,
+ "w_rel": 1.0,
+ "lam_s": 0.1,
+ "spath": false,
+ "p_name": 0.0,
+ "ni": 512,
+ "nq": 512,
+ "qmax": 2560,
+ "p_anon": 0.0,
+ "q_off": 0.0,
+ "eval_names": "given",
+ "eval_offnode": 0.0,
+ "no_guard": false,
+ "seed": 0,
+ "mem_frac": 0.0,
+ "items": {
+  "olbc_lin": [
+   16384,
+   128
+  ],
+  "olbc_rub": [
+   8093,
+   64
+  ]
+ },
+ "leak_guard_dropped": {}
+}

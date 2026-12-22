@@ -1,0 +1,1 @@
+VOICE, SPEED, STEPS = "F3", 1.04, 16

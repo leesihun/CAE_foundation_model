@@ -1,0 +1,113 @@
+54 channels; methods ['direct', 'poly_deg1_k16', 'poly_asinh_deg1_k16', 'poly_deg2_k24', 'poly_asinh_deg2_k24', 'polytrue_deg1_k16', 'polytrue_asinh_deg1_k16', 'polytrue_deg2_k24', 'polytrue_asinh_deg2_k24', 'head_deg1_k16', 'head_mix_k24', 'head_mix_k24_dir', 'head_mix_k24_dir_tok', 'node']
+
+== rel-L1 %
+method                    set-mean   ch-mean ch-median
+direct                      12.463    10.775     5.585
+poly_deg1_k16                7.155     7.233     1.771
+poly_asinh_deg1_k16          7.014     7.030     1.778
+poly_deg2_k24                6.203     6.273     1.762
+poly_asinh_deg2_k24          6.019     6.031     1.762
+polytrue_deg1_k16            6.392     6.285     0.523
+polytrue_asinh_deg1_k16      6.256     6.087     0.524
+polytrue_deg2_k24            5.319     5.190     0.320
+polytrue_asinh_deg2_k24      5.136     4.948     0.320
+head_deg1_k16                5.130     4.947     1.757
+head_mix_k24                 3.670     3.439     1.727
+head_mix_k24_dir             3.548     3.274     1.718
+head_mix_k24_dir_tok         3.621     3.350     1.731
+node                         1.251     1.460     1.571
+head_mix_k24           better than direct 52/54 | vs poly_deg2_k24: better 36, worse 0 (2 % margin) | vs best polynomial per channel: better 24, worse 9
+head_mix_k24_dir       better than direct 54/54 | vs poly_deg2_k24: better 33, worse 0 (2 % margin) | vs best polynomial per channel: better 21, worse 7
+head_mix_k24_dir_tok   better than direct 54/54 | vs poly_deg2_k24: better 34, worse 1 (2 % margin) | vs best polynomial per channel: better 25, worse 8
+
+== rel-L2 %
+method                    set-mean   ch-mean ch-median
+direct                      20.266    18.189    12.045
+poly_deg1_k16                9.764    10.012     3.836
+poly_asinh_deg1_k16          9.847    10.017     3.829
+poly_deg2_k24                8.808     9.234     3.703
+poly_asinh_deg2_k24          8.805     9.172     3.766
+polytrue_deg1_k16            9.204     9.342     2.370
+polytrue_asinh_deg1_k16      9.289     9.339     2.352
+polytrue_deg2_k24            8.172     8.499     2.773
+polytrue_asinh_deg2_k24      8.174     8.430     2.642
+head_deg1_k16                8.135     8.215     3.677
+head_mix_k24                 7.107     7.092     3.319
+head_mix_k24_dir             7.231     7.209     3.297
+head_mix_k24_dir_tok         7.337     7.362     3.335
+node                         1.821     2.155     1.984
+head_mix_k24           better than direct 54/54 | vs poly_deg2_k24: better 41, worse 6 (2 % margin) | vs best polynomial per channel: better 25, worse 13
+head_mix_k24_dir       better than direct 54/54 | vs poly_deg2_k24: better 37, worse 3 (2 % margin) | vs best polynomial per channel: better 22, worse 11
+head_mix_k24_dir_tok   better than direct 54/54 | vs poly_deg2_k24: better 39, worse 1 (2 % margin) | vs best polynomial per channel: better 28, worse 8
+
+per channel rel-L1: direct | best polynomial | mix_dir | node
+ex1   part_id               1.674    1.286    1.113    0.748 
+ex1   fixed                 6.343   46.460    5.803    3.831 
+ex1   E                     0.206    0.184    0.191    0.207 WORSE than poly
+ex1   nu                    0.159    0.148    0.152    0.158 WORSE than poly
+ex1   k_cond                5.100    3.563    2.762    1.781 
+ex1   alpha_th              4.988    3.521    2.732    1.754 
+ex1   q_flux(next)          0.839    0.784    0.800    0.910 WORSE than poly
+ex1   u_x(next)             1.620    0.972    0.983    1.037 
+ex1   u_y(next)             2.525    0.995    1.023    1.095 WORSE than poly
+ex1   von_mises(next)       4.159    2.114    2.071    1.722 
+ex2   part_id               0.626    0.594    0.600    0.640 
+ex2   fixed                 3.308   10.535    2.155    1.983 
+ex2   E                     1.394    1.330    1.345    1.388 
+ex2   nu                    0.188    0.175    0.179    0.187 
+ex2   ubar_y(next)          1.957    1.652    1.665    1.887 
+ex2   u_x(next)            11.366    1.762    1.747    1.878 
+ex2   u_y(next)             4.169    1.484    1.533    1.649 WORSE than poly
+ex2   u_z(next)            16.728    2.205    2.175    2.372 
+ex2   von_mises(next)      13.082    2.133    2.053    1.870 
+ex2   u_x(cur)             11.276    1.632    1.597    1.737 
+ex2   u_y(cur)              4.230    1.423    1.474    1.590 WORSE than poly
+ex2   u_z(cur)             17.355    2.051    2.027    2.230 
+ex2   von_mises(cur)       13.260    2.085    1.991    1.823 
+ex5   fixed                26.034   49.690   16.104    4.210 
+ex5   u_x(cur)             34.844   11.864    8.458    1.599 
+ex5   u_y(cur)             26.951    9.121    7.115    1.812 
+ex5   u_z(cur)             10.021    3.171    3.007    2.571 
+ex5   von_mises(cur)       26.819   15.077   11.109    1.260 
+ex5   ubar_z(next)          1.800    1.693    1.689    1.762 
+ex5   u_x(next)            34.537   11.806    8.456    1.553 
+ex5   u_y(next)            26.777    9.160    7.150    1.859 
+ex5   u_z(next)             9.962    3.340    3.187    2.803 
+ex5   von_mises(next)      26.743   15.112   11.157    1.325 
+ex6   u_x(prev)             4.092    1.228    1.210    1.181 
+ex6   u_y(prev)             5.187    1.772    1.771    1.754 
+ex6   u_z(prev)             5.618    1.870    1.850    1.672 
+ex6   u_x(cur)              4.206    1.011    0.995    0.923 
+ex6   u_y(cur)              5.451    1.165    1.162    1.072 
+ex6   u_z(cur)              5.787    1.146    1.115    0.823 
+ex6   u_x(next)             4.233    1.276    1.266    1.210 
+ex6   u_y(next)             5.552    1.655    1.645    1.590 
+ex6   u_z(next)             6.014    1.954    1.926    1.761 
+ex8   von_mises(next)      20.605    4.793    4.848    0.298 
+ex9   die_profile           0.695    0.559    0.556    0.600 
+ex9   u_x(next)             3.031    0.674    0.674    0.614 
+ex9   u_y(next)            16.205    2.460    2.467    2.061 
+ex9   u_x(cur)              3.266    0.748    0.746    0.691 
+ex9   u_y(cur)             17.301    2.522    2.527    2.088 
+ex10  fixed                41.753   63.624   23.856    1.336 
+ex10  F_z(next)             0.638    0.542    0.568    0.574 WORSE than poly
+ex10  u_x(next)            19.343    0.978    0.961    0.908 
+ex10  u_y(next)            25.355    1.278    1.287    0.885 
+ex10  u_z(next)            10.488    0.874    0.852    0.884 
+ex10  von_mises(next)      25.973    8.910    8.898    0.708 
+
+without the 0/1 label `fixed`: mean over the sets of the channel mean, rel-L1 %
+direct                     11.796  ex1 2.363 ex2 7.969 ex5 22.050 ex6 5.127 ex8 20.605 ex9 8.100 ex10 16.359
+poly_deg1_k16               3.523  ex1 1.527 ex2 1.561 ex5 9.276 ex6 1.520 ex8 5.906 ex9 1.933 ex10 2.938
+poly_asinh_deg1_k16         3.527  ex1 1.532 ex2 1.570 ex5 9.343 ex6 1.521 ex8 5.797 ex9 2.012 ex10 2.915
+poly_deg2_k24               3.252  ex1 1.529 ex2 1.623 ex5 9.310 ex6 1.453 ex8 4.851 ex9 1.394 ex10 2.606
+poly_asinh_deg2_k24         3.249  ex1 1.535 ex2 1.623 ex5 9.367 ex6 1.453 ex8 4.793 ex9 1.417 ex10 2.559
+polytrue_deg1_k16           2.770  ex1 0.614 ex2 0.322 ex5 8.187 ex6 0.566 ex8 5.898 ex9 1.263 ex10 2.542
+polytrue_asinh_deg1_k16     2.781  ex1 0.619 ex2 0.335 ex5 8.279 ex6 0.567 ex8 5.790 ex9 1.359 ex10 2.519
+polytrue_deg2_k24           2.378  ex1 0.643 ex2 0.127 ex5 8.117 ex6 0.426 ex8 4.829 ex9 0.475 ex10 2.030
+polytrue_asinh_deg2_k24     2.379  ex1 0.651 ex2 0.127 ex5 8.180 ex6 0.426 ex8 4.771 ex9 0.504 ex10 1.994
+head_deg1_k16               3.089  ex1 1.446 ex2 1.583 ex5 7.676 ex6 1.446 ex8 5.302 ex9 1.539 ex10 2.628
+head_mix_k24                2.827  ex1 1.258 ex2 1.532 ex5 6.775 ex6 1.428 ex8 4.906 ex9 1.403 ex10 2.484
+head_mix_k24_dir            2.836  ex1 1.314 ex2 1.532 ex5 6.814 ex6 1.438 ex8 4.848 ex9 1.394 ex10 2.513
+head_mix_k24_dir_tok        2.810  ex1 1.365 ex2 1.546 ex5 6.778 ex6 1.430 ex8 4.747 ex9 1.383 ex10 2.423
+node                        1.160  ex1 1.046 ex2 1.604 ex5 1.838 ex6 1.332 ex8 0.298 ex9 1.211 ex10 0.792

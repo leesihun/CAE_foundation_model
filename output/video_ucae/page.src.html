@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>UCAE 설명 영상</title>
+<meta name="claude:search" content="형식이 다른 구조해석(CAE) 결과를 하나의 형식으로 바꾸는 인코더–디코더 UCAE를 처음 보는 사람에게 설명하는 한국어 내레이션 동영상. 장을 눌러 건너뛰고, 대본의 문장을 누르면 그 장면부터 재생된다. 왜 필요한지와 필요조건 일곱 가지에서 시작해, 실제 node 하나의 숫자가 벡터가 되고 다시 숫자로 돌아오는 과정을 어두운 화면의 애니메이션으로 보여 준다. 디코더 변형 세 가지(가까운 node만 읽기, 절댓값 평균 크기, 상대 오차 항)도 설명한다. Explainer video, narrated lecture, video with transcript, universal CAE encoder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e9edf2);--soft:light-dark(#4d5663,#a9b3bf);--line:light-dark(#d5dbe1,#2c343e);--blue:light-dark(#0b4f8a,#7db8e8);--red:light-dark(#c1121f,#ff7a80);--tint:light-dark(#eef3f7,#1a212a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1320px;margin:auto;padding:22px max(3vw,16px) 40px}
+h1{font:700 clamp(25px,3.4vw,38px)/1.25 "Noto Serif KR",serif;margin:0 0 6px;text-wrap:balance}
+p{margin:0}.lead{color:var(--soft);max-width:44em;margin-bottom:18px}
+#film{background:var(--bg);z-index:2}
+video{display:block;width:100%;aspect-ratio:16/9;background:#0c0e12;border:1px solid var(--line)}
+#msg{font-size:14px;color:var(--red);padding:6px 0}#msg:empty{display:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;text-align:left}
+:focus-visible{outline:3px solid var(--red);outline-offset:-2px}
+#chaps{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:thin}
+#chaps button{flex:none;min-height:48px;padding:6px 10px;font-size:15px;border-bottom:3px solid transparent;line-height:1.3}
+#chaps small,#text small{color:var(--soft);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+#chaps small{display:block}
+#chaps [aria-current]{border-color:var(--red);font-weight:600}
+#text h2{font-size:17px;font-weight:600;color:var(--blue);margin:20px 0 4px}#text h2:first-child{margin-top:0}
+#text button{display:grid;grid-template-columns:42px 1fr;gap:6px;width:100%;min-height:44px;padding:8px 6px;border-radius:4px;align-items:baseline}
+#text button:hover,#text [aria-current]{background:var(--tint)}#text [aria-current] small{color:var(--red);font-weight:600}
+#text sub{font-size:.7em;line-height:0}
+.more{border-top:1px solid var(--line);margin-top:26px;padding-top:16px;font-size:15px;color:var(--soft)}.more p{max-width:46em;margin-bottom:8px}
+a{color:var(--blue);text-underline-offset:3px}
+@media(max-width:999px){#text h2:first-child{margin-top:16px}}
+@media(min-width:1000px){.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px}.two>section{position:relative}#text{position:absolute;inset:0;overflow-y:auto;padding-right:6px}}
+@media(max-width:999px) and (orientation:portrait){#film{position:sticky;top:0;margin-inline:calc(-1*max(3vw,16px));padding-inline:max(3vw,16px)}}
+@media(max-width:600px) and (orientation:portrait){#film{padding-inline:0}video{border-inline:0}#chaps{padding-inline:8px}}
+</style></head><body><main>
+<h1>해석 결과의 숫자는 어떻게 벡터가 되는가</h1>
+<p class="lead">모델이 왜 필요한지, 무엇을 만족해야 하는지부터 정하고, 그 필요조건 일곱 가지에서 구조를 하나씩 끌어냅니다. 그다음 브래킷 해석의 node 하나를 골라, 그 숫자들이 벡터 하나가 되고 다시 숫자로 돌아오는 과정을 따라갑니다. 끝에서는 디코더 변형이 무엇을 바꾼 것인지도 설명합니다. 길이는 {{LEN}}이고, 화면의 숫자와 벡터, 가중치는 학습된 모델에서 꺼낸 실제 값입니다.</p>
+<div class="two"><div id="film">
+<video id="v" src="ucae.mp4" poster="poster.jpg" controls playsinline preload="metadata" aria-label="UCAE 인코더와 디코더 설명 영상"></video>
+<p id="msg" role="status"></p>
+<nav id="chaps" aria-label="장">{{CHAPS}}</nav></div>
+<section aria-label="대본"><div id="text" tabindex="-1">{{TEXT}}</div></section></div>
+<div class="more"><p>장이나 대본의 문장을 누르면 그 장면부터 재생됩니다. 목소리는 AI 합성 음성입니다.</p>
+<p>수식을 천천히 읽거나 node를 직접 골라 보려면 <a href="https://claude.ai/artifact/LSZV8tLRLGqHx9h1ard6Q9">UCAE 인코더–디코더 구조</a> 페이지를 보세요. 그 페이지는 볼 권한이 있는 계정에서만 열립니다.</p></div>
+</main><script>{
+const v=document.getElementById('v'),msg=document.getElementById('msg'),box=document.getElementById('text');
+const cs=[...document.querySelectorAll('#chaps button')],ls=[...document.querySelectorAll('#text button')];
+let whole=null,on=null,ch=null;
+// 파일을 바로 재생하거나 건너뛸 수 없는 브라우저에서는 전체를 받아서 재생한다
+const fetchAll=()=>whole??=(async()=>{
+  msg.textContent='영상을 받는 중';v.removeAttribute('src');v.load(); // 멈춰 있는 요청이 같은 파일의 fetch를 막지 않게 한다
+  const r=await fetch('ucae.mp4',{cache:'no-store'});if(!r.ok)throw Error(r.status);
+  const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;msg.textContent='영상을 받는 중: '+(n/1e6).toFixed(1)+' / {{MB}} MB'}
+  await new Promise((ok,no)=>{v.addEventListener('loadedmetadata',ok,{once:true});v.addEventListener('error',no,{once:true});v.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}))});
+  msg.textContent='';
+})().catch(()=>{whole=null;msg.textContent='영상을 불러오지 못했습니다. 페이지를 새로 고쳐 주세요.'});
+const can=t=>{for(let i=0;i<v.seekable.length;i++)if(t>=v.seekable.start(i)&&t<=v.seekable.end(i))return true;return false};
+const go=async t=>{
+  if(v.readyState<1&&!v.error){v.load();await new Promise(r=>{v.addEventListener('loadedmetadata',r,{once:true});v.addEventListener('error',r,{once:true});setTimeout(r,8000)})}
+  if(!can(t))await fetchAll();
+  v.currentTime=t;v.play().catch(()=>{});
+};
+v.addEventListener('error',()=>{if(!whole)fetchAll()});
+if(v.error)fetchAll();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)go(+b.dataset.t+.02)});
+const mark=(list,old)=>{let b=null;for(const x of list)if(+x.dataset.t<=v.currentTime+.05)b=x;if(b!==old){old?.removeAttribute('aria-current');b?.setAttribute('aria-current','true')}return b};
+const upd=()=>{
+  if(v.currentTime<.01)return;
+  const l=mark(ls,on),c=mark(cs,ch);
+  if(l&&l!==on&&getComputedStyle(box).position==='absolute')box.scrollTop+=l.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/3;
+  if(c&&c!==ch){const n=c.parentElement;n.scrollLeft+=c.getBoundingClientRect().left-n.getBoundingClientRect().left-16}
+  on=l;ch=c;
+};
+v.addEventListener('timeupdate',upd);v.addEventListener('seeked',upd);
+}</script></body></html>

@@ -1,0 +1,3 @@
+# arguments that all arms share (joint_train.py); an arm's own arguments in arms.txt come later and win
+--steps 300000 --warmup 1000 --ema 0.999 --amp fp16
+--eval_every 50000 --eval_items 8 --keep_every 100000
