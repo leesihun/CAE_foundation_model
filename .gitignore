@@ -1,6 +1,7 @@
 # Third-party repository with its own .git (Ariadne)
 /data/ariadne/repo/
-/NVIDIA Corporation/
+# GPU driver logs created in the working folder
+NVIDIA Corporation/
 
 # Model weights, datasets
 *.pt
@@ -16,6 +17,7 @@
 
 # Python, LaTeX, Office temporary files
 __pycache__/
+.pytest_cache/
 *.pyc
 *.aux
 *.log
@@ -36,3 +38,9 @@ __pycache__/
 # Not uploaded: paper drafts, slides, videos, pages
 /paper/
 /output/
+
+# old experiments, decks and drafts: kept on this computer only
+/archive/
+
+# Link to the datasets (F:/CAE_datasets), as in AI-CAE4ALL
+/dataset

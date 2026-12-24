@@ -3,14 +3,15 @@
   alc2d_sin       ACE of camlab-ethz (Hugging Face): 240 test members x 20 times + 64 calib members x 4 times
   well_mhd64      The Well, MHD_64 (Hugging Face): 10 test + 8 calib members, 10 times each, uncompressed frames
   drivaerml_surf  DrivAerML (Hugging Face): 50 test + 8 calib runs. "Points" are the CELL CENTRES of boundary_N.vtp
-  drivaerml_vol   with its CellData, and of volume_N.vtu (two parts). Only the needed arrays are read (base64 text
-                  inside the XML), and only the 262,144 rows that Ariadne's converter would draw are kept (same
-                  generator, same seed, same row order), so its result is unchanged.
+  drivaerml_vol   with its CellData, and of volume_N.vtu (two or three parts). Only the needed arrays are read
+                  (base64 text inside the XML), and only the 262,144 rows that Ariadne's converter would draw are kept
+                  (same generator, same seed, same row order), so its result is unchanged.
   cbl3d           convective boundary layer (Zenodo 21340739, Table 1 of the paper; it is in no registry file, only in
                   scripts/joint/cbl_patch_test.py): test trajectories 1,3,5,7,9 at times 12 and 24, mean and std from
                   trajectories 0,2,4,6,8 at the same times. Our own registry entry CBL_ENTRY says exactly this.
 
   python -I -X utf8 joint_missing_heldout.py fetch   <set> [--one] [--runs 11,12]    # resumes; --one: one test item
+         DrivAerML also: --part 0/4 (every 4th run, for four processes or two computers), --conn 6 (connections)
   python -I -X utf8 joint_missing_heldout.py convert <set> [--one]                   # plan, convert, finalize, slim
   python -I -X utf8 joint_missing_heldout.py compare <set> [--one]                   # statistics against the registry
 
@@ -23,8 +24,11 @@ import json
 import os
 import re
 import sys
+import threading
 import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -282,7 +286,7 @@ class Parts:
         for x in self.u:
             x.resolve()
             self.o.append(self.o[-1] + x.size)
-        self.size, self.nb = self.o[-1], 0
+        self.size, self.nb, self.lock = self.o[-1], 0, threading.Lock()
 
     def read(self, a, n):
         n, out = min(n, self.size - a), []
@@ -290,7 +294,8 @@ class Parts:
             lo, hi = max(a, self.o[i]), min(a + n, self.o[i + 1])
             if lo < hi:
                 out.append(x.read(lo - self.o[i], hi - lo))
-        self.nb += n
+        with self.lock:
+            self.nb += n
         return b"".join(out)
 
 
@@ -327,16 +332,23 @@ def vtk_table(p, need):
     return out, counts
 
 
-def stream(p, entry, dtype, width=1, block=24 << 20):
-    """Yield (first row, rows) of one array: ranged reads of whole base64 groups, one block ahead in a second thread."""
+CONN = 4                                                     # connections (blocks read at the same time)
+
+
+def stream(p, entry, dtype, width=1, block=12 << 20):
+    """Yield (first row, rows) of one array: ranged reads of whole base64 groups, CONN blocks at the same time."""
     start, n = entry
     ch, row = 4 * ((8 + n + 2) // 3), np.dtype(dtype).itemsize * width
-    rest, r0 = b"", 0
-    with ThreadPoolExecutor(1) as ex:
-        nxt = ex.submit(p.read, start, min(block, ch))
-        for a in range(0, ch, block):
-            b, c = nxt.result(), a + block
-            nxt = ex.submit(p.read, start + c, min(block, ch - c)) if c < ch else None
+    rest, r0, ahead, todo = b"", 0, deque(), iter(range(0, ch, block))
+    with ThreadPoolExecutor(CONN) as ex:
+        def submit(k):
+            for a in islice(todo, k):
+                ahead.append((a, ex.submit(p.read, start + a, min(block, ch - a))))
+        submit(CONN)
+        while ahead:
+            a, b = ahead.popleft()
+            b = b.result()
+            submit(1)
             b = rest + base64.b64decode(b)[8 if a == 0 else 0:]
             k = len(b) // row
             rest = b[k * row:]
@@ -366,6 +378,39 @@ def picked(p, entry, dtype, rows, width=1, log=None):
     return out, bad
 
 
+def vol_files(run):
+    """The parts of volume_<run>.vtu from the public file list: most runs have two, some (133, 158, 203, 226, 249) three."""
+    for k in range(8):
+        try:
+            r = F.requests.get(HF.replace("/datasets/", "/api/datasets/") + f"neashton/drivaerml/tree/main/run_{run}", timeout=60)
+            r.raise_for_status()
+            f = sorted(x["path"] for x in r.json() if re.fullmatch(rf"run_{run}/volume_{run}\.vtu\.\d\d\.part", x["path"]))
+            break
+        except F.requests.RequestException:
+            time.sleep(2 ** k)
+    else:
+        raise SystemExit(f"run {run}: no file list")
+    assert len(f) >= 2 and [int(x[-7:-5]) for x in f] == list(range(len(f))), f
+    return f
+
+
+def vtk_centre(v, first):
+    """vtkCellCenters (what pyvista's cell_centers() returns) of polygons with the vertices v[first[i]:first[i + 1]]. For
+    triangles and quads this is the mean of the vertices; for the 3 % with 5-7 vertices it differs by about 0.1 mm."""
+    from vtkmodules.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray, vtk_to_numpy
+    from vtkmodules.vtkCommonCore import vtkPoints
+    from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData
+    from vtkmodules.vtkFiltersCore import vtkCellCenters
+    p, c, g, f = vtkPoints(), vtkCellArray(), vtkPolyData(), vtkCellCenters()
+    p.SetData(numpy_to_vtk(v, deep=1))
+    c.SetData(numpy_to_vtkIdTypeArray(first.astype(np.int64), deep=1), numpy_to_vtkIdTypeArray(np.arange(len(v)), deep=1))
+    g.SetPoints(p)
+    g.SetPolys(c)
+    f.SetInputData(g)
+    f.Update()
+    return np.array(vtk_to_numpy(f.GetOutput().GetPoints().GetData()))
+
+
 def dml_one(run, kind, dst):
     """One run: draw the rows, read the vertex numbers of the drawn cells, then their coordinates and values."""
     t0, surf = time.time(), kind == "surf"
@@ -373,7 +418,7 @@ def dml_one(run, kind, dst):
         p, cells = Parts([DML + f"run_{run}/boundary_{run}.vtp"]), "Polys"
         vals = {"pressure": ("CellData/pMeanTrim", 1), "wall_shear_stress": ("CellData/wallShearStressMeanTrim", 3)}
     else:
-        p, cells = Parts([DML + f"run_{run}/volume_{run}.vtu.{i:02d}.part" for i in range(2)]), "Cells"
+        p, cells = Parts([DML + x for x in vol_files(run)]), "Cells"
         vals = {"pressure": ("CellData/pMeanTrim", 1), "velocity": ("CellData/UMeanTrim", 3)}
     need = {"Points/Points", f"{cells}/connectivity", f"{cells}/offsets"} | {a for a, _ in vals.values()}
     tab, cnt = vtk_table(p, need)
@@ -396,7 +441,11 @@ def dml_one(run, kind, dst):
     uv, inv = np.unique(con, return_inverse=True)
     xyz, bad = picked(p, tab["Points/Points"], "<f4", uv, 3, log=say and "points")
     v = xyz[inv.reshape(-1)].astype(np.float64)
-    mean = np.add.reduceat(v, first[:-1]) / k[:, None]        # centre = mean of the vertices of the cell
+    mean = np.add.reduceat(v, first[:-1]) / k[:, None]        # volume: 96 % hexahedra, for which VTK gives the mean
+    if surf:
+        x = vtk_centre(v.astype(np.float32), first)
+        assert np.abs(x - mean).max() < 0.01, "VTK centre"
+        mean = x
     box = 0.5 * (np.minimum.reduceat(v, first[:-1]) + np.maximum.reduceat(v, first[:-1]))
     side = "surface" if surf else "volume"
     cols = {f"geometry/{side}_points_{c}": mean[:, j].astype(np.float32) for j, c in enumerate("xyz")}
@@ -417,7 +466,8 @@ def dml_one(run, kind, dst):
         h["extra/cell_row"], h["extra/n_vertices"] = rows, k.astype(np.int16)
         h["extra/box_centre"] = box.astype(np.float32)
         h["extra/vertices"], h["extra/vertex_ptr"] = v.astype(np.float32), first
-        for q, x in dict(n_cells=nc, n_vertices=nv, run=run, bytes_read=p.nb, centre="mean of the cell vertices").items():
+        for q, x in dict(n_cells=nc, n_vertices=nv, run=run, bytes_read=p.nb,
+                         centre="vtkCellCenters" if surf else "mean of the cell vertices").items():
             h.attrs[q] = x
     atomic(dst, write)
     t = time.time() - t0
@@ -433,11 +483,11 @@ def dml_runs():
     return s["test"], cal.tolist(), sorted(sum(s.values(), []))
 
 
-def dml_fetch(name, one, runs):
+def dml_fetch(name, one, runs, share=(0, 1)):
     d, kind = folder(name, one), name.split("_")[1]
     d.mkdir(parents=True, exist_ok=True)
     test, cal, every = dml_runs()
-    todo = runs or (test[:1] if one else cal + test)
+    todo = (runs or (test[:1] if one else cal + test))[share[0]::share[1]]
     print(f"[{name}] {len(every)} runs listed, test {len(test)}, calib {cal}, now {todo}", flush=True)
     for r in every:                                          # empty files: the calib draw needs the whole listing
         (d / f"drivaerml_run_{r}.h5").touch()
@@ -487,7 +537,7 @@ REMARKS = {                                                  # numbers in the co
     "well_mhd64": "density: std 0.76, clipped 0.69, IQR 0.37",
     "drivaerml_surf": "IQR/clipped: pressure 0.58, wss_x 0.71, wss_y 0.20, wss_z 0.30; largest |z| <= 25.8",
     "drivaerml_vol": "IQR/clipped: pressure 0.62, velocity_x 1.33, velocity_y 0.43, velocity_z 0.42; largest |z| <= 14.7",
-    "alc2d_sin": "u at time 14 (all 15,000 members, GAOT): mean 0.0025, std 0.6535"}
+    "alc2d_sin": "u over all times (constants of GAOT for the same public set): mean 0.0025, std 0.6535"}
 
 
 def compare(name):
@@ -508,13 +558,16 @@ if __name__ == "__main__":
     ap.add_argument("name", choices=["alc2d_sin", "well_mhd64", "cbl3d", "drivaerml_surf", "drivaerml_vol"])
     ap.add_argument("--one", action="store_true")
     ap.add_argument("--runs", type=lambda s: [int(x) for x in s.split(",")])
+    ap.add_argument("--part", type=lambda s: tuple(int(x) for x in s.split("/")), default=(0, 1))
+    ap.add_argument("--conn", type=int, default=CONN)
     a = ap.parse_args()
+    CONN = a.conn
     if a.cmd == "compare":
         C.SLIM = folder(a.name, True).parent / "slim" if a.one else C.SLIM
         compare(a.name)
     elif a.cmd == "convert":
         convert(a.name, a.one)
     elif a.name.startswith("drivaerml"):
-        dml_fetch(a.name, a.one, a.runs)
+        dml_fetch(a.name, a.one, a.runs, a.part)
     else:
         {"alc2d_sin": alc_fetch, "well_mhd64": mhd_fetch, "cbl3d": cbl_fetch}[a.name](a.one)

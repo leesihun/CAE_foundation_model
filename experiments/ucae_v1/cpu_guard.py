@@ -7,6 +7,7 @@ read; when the mean of the last 10 s is above the limit, controlled processes ar
 the total down; when there is room for one more, one is resumed. All are resumed when the guard ends.
 Not paused, but held to a few processors at idle priority: downloads (they wait for the network, and a pause breaks the
 connection) and the short tests of our own agents (python started below the folder --tests).
+With --own the limit counts our own programs only (user, 2026-12-23: the CPU may be shared with the others).
 """
 import argparse
 import atexit
@@ -19,7 +20,7 @@ OURS = ("joint_convert.py", "joint_prepare.py", "joint_order.py", "joint_norm.py
 
 
 NET = {"fetch", "whole", "index", "surf", "vol"}  # commands that mostly wait for the network
-FEW = {"net": 3, "test": 2}                    # logical processors for all downloads / all tests together
+FEW = {"net": 3, "test": 6}                    # logical processors for all downloads / all tests together
 
 
 def kind(p, tests):
@@ -57,6 +58,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=float, default=60.0)
     ap.add_argument("--log", default=None)
+    ap.add_argument("--own", action="store_true", help="limit our own use, not the total")
     ap.add_argument("--tests", default=None, help="folder of our own agents' tests")
     a = ap.parse_args()
     n = psutil.cpu_count()
@@ -90,7 +92,7 @@ def main():
     last = 0.0
     while True:
         time.sleep(2)
-        hist.append(psutil.cpu_percent())
+        total = psutil.cpu_percent()
         cur = ours(a.tests, n)
         for q in list(paused):
             if q not in cur:
@@ -105,6 +107,8 @@ def main():
                     used[q] = known[q].cpu_percent() / n                       # share of the whole PC, in percent
             except psutil.Error:
                 pass
+        # own use: the jobs that run + all processors that downloads and tests may use
+        hist.append(sum(used.get(q, 0) for q in cur if q not in paused) + 100 * sum(FEW.values()) / n if a.own else total)
         if len(hist) < hist.maxlen:
             continue
         tot = sum(hist) / len(hist)
@@ -127,17 +131,17 @@ def main():
                 over -= max(used.get(q, 0), 1.0)
                 if over <= 0:
                     break
-            say(f"total {tot:.0f} % > {a.limit:.0f} %: {len(run)} of our jobs running -> {len(cur) - len(paused)}")
+            say(f"{'own' if a.own else 'total'} {tot:.0f} % > {a.limit:.0f} %: {len(run)} of our jobs running -> {len(cur) - len(paused)}")
             hist.clear()
         elif paused:
             q = min(paused, key=lambda q: used.get(q, 0))
             if tot + max(used.get(q, 0), 100 / n) + 2 < a.limit:
                 resume(q)
-                say(f"total {tot:.0f} %: resumed one job, {len(cur) - len(paused)} of {len(cur)} running")
+                say(f"{'own' if a.own else 'total'} {tot:.0f} %: resumed one job, {len(cur) - len(paused)} of {len(cur)} running")
                 hist.clear()
         if time.time() - last > 300:
             last = time.time()
-            say(f"total {tot:.0f} %, our jobs: {len(cur) - len(paused)} running, {len(paused)} paused")
+            say(f"{'own' if a.own else 'total'} {tot:.0f} %, our jobs: {len(cur) - len(paused)} running, {len(paused)} paused")
 
 
 main()

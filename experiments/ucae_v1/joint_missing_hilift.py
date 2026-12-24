@@ -40,6 +40,7 @@ ROWS = 262144 + 4096                                   # what Ariadne's reader a
 Q, PINF = 4.937856, 4.937856 / (0.5 * 1.4 * 0.2 ** 2)  # slug/(in s^2)
 SLUG, INCH = 14.593902937, 0.0254
 PA, RHO, KEL = SLUG / INCH, SLUG / INCH ** 3, 5 / 9    # to Pa, kg/m^3, K
+RHO_READ = 14.5939 / INCH ** 3                         # avg(rho) to kg/m^3 as in Ariadne's files (their maximum comes out to the last bit)
 GAS = 247189.226                                       # P / (rho T) in file units, median of 9,619 nodes; spread 1.5e-4 at most
 NET = {"bytes": 0}
 HOT = [(288.754654 + s * 31.692771 * 1.27735512) * 1.8 for s in (-1, 1)]    # T of the released |z| maximum, file units
@@ -173,8 +174,9 @@ def locate(url, size, kind, key, npt, extra):
 
     def test(o, rule):
         for d in range(10):                            # undecided (no block entry, or window never clears): a little further on
-            q = quant(*peek(url, o + d * 120_000, 150_000)[1:])
-            if q is not None: return any(bool(rule[key](*v)) for v in q)
+            _, x, bad = peek(url, o + d * 120_000, 150_000); q = quant(x, bad)
+            # before u lies the cell list: its integers can look like velocities, but there the unknown window never clears (> 50 %; in u < 10 %)
+            if q is not None: return not (key == "u" and bad.mean() > .3) and any(bool(rule[key](*v)) for v in q)
         raise ValueError(f"{key}: undecided near {o}")
     c = int(mid * size); step = int(.006 * size); hi = None
     for d in (0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5):
@@ -378,14 +380,14 @@ def build(kind, case, raw, gas=False, keep=""):
                 p[(T == 0) & (u == 0).all(1)] = 0
             p = p.astype("f8"); note["zero_rows"] = int((T == 0).sum())
             with np.errstate(all="ignore"): rho = np.where(T > 0, p / (GAS * T.astype("f8")), T) if gas else get("rho")[:, 0, 0]
-            if gas: note["density"] = "from the gas law, not read"
+            note["density"] = "from the gas law, not read" if gas else "read from avg(rho), raw * 14.5939/0.0254^3"
     note["source"] = "raw" if raw else "copy" if kind == "surf" else "copy + raw T" + ("" if gas else ", rho") + " + raw P, u outside the box"
     g = "surface" if kind == "surf" else "volume"
     out = {f"geometry/{g}_points_{c}": xyz[:, i].astype("f8") * INCH for i, c in enumerate("xyz")}
     out[f"{g}/pressure"] = p * PA
     if kind == "surf": out.update({f"surface/wall_shear_stress_{c}": t[:, i] * PA for i, c in enumerate("xyz")})
     else:
-        out.update({"volume/density": rho.astype("f8") * RHO, "volume/temperature": T.astype("f8") * KEL})
+        out.update({"volume/density": rho.astype("f8") * (RHO if gas else RHO_READ), "volume/temperature": T.astype("f8") * KEL})
         out.update({f"volume/velocity_{c}": u[:, i].astype("f8") * INCH for i, c in enumerate("xyz")})
     out = {k: v.astype(np.float32) for k, v in out.items()}
     if rows is not None: out["raw_row"] = rows         # node number in the raw .vtu

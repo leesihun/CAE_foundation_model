@@ -1,9 +1,0 @@
-eval step 60
-  ex1                    u_x(next)          relL2 1.0647  (true scale 0.9735)  train_mean 0.5802  |dlog10 s| 1.419  n=3
-  ex1                    u_y(next)          relL2 5.8051  (true scale 1.0011)  train_mean 1.0004  |dlog10 s| 1.711  n=3
-  ex1                    von_mises(next)    relL2 10.4080  (true scale 0.8654)  train_mean 0.6832  |dlog10 s| 1.757  n=3
-  ex5                    u_x(next)          relL2 4.9183  (true scale 0.8910)  persistence 0.0527  |dlog10 s| 1.531  n=3
-  ex5                    u_y(next)          relL2 21.6901  (true scale 0.9827)  persistence 0.0475  |dlog10 s| 2.355  n=3
-  ex5                    u_z(next)          relL2 1.5792  (true scale 0.9829)  persistence 0.0340  |dlog10 s| 1.032  n=3
-  ex5                    von_mises(next)    relL2 1.0000  (true scale 0.7872)  persistence 0.0234  |dlog10 s| 5.109  n=3
-  ex8                    von_mises(next)    relL2 0.9988  (true scale 0.5878)  train_mean 0.5470  |dlog10 s| 2.640  n=3
